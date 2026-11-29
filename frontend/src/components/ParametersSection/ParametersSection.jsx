@@ -24,7 +24,10 @@ export function ParametersSection({
   }
 
   return (
-    <details open={defaultOpen} className="group border border-border rounded-xl bg-surface p-4">
+    <details
+      open={defaultOpen}
+      className="group border border-border rounded-xl bg-surface p-4"
+    >
       <summary className="flex items-center justify-between font-semibold text-text cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden">
         <span>{title}</span>
         <svg
@@ -34,7 +37,11 @@ export function ParametersSection({
           stroke="currentColor"
           strokeWidth={2}
         >
-          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M19 9l-7 7-7-7"
+          />
         </svg>
       </summary>
 
@@ -49,14 +56,18 @@ export function ParametersSection({
                 key={field.id}
                 className="flex items-center justify-between p-2.5 rounded-xl border border-border bg-bg cursor-pointer select-none"
               >
-                <span className="text-xs font-semibold text-text">{field.label}</span>
+                <span className="text-xs font-semibold text-text">
+                  {field.label}
+                </span>
 
                 {/* Contenitore dello switch */}
                 <div className="relative inline-flex items-center">
                   <input
                     type="checkbox"
                     checked={Boolean(values[field.id])}
-                    onChange={(e) => handleDirectChange(field.id, e.target.checked)}
+                    onChange={(e) =>
+                      handleDirectChange(field.id, e.target.checked)
+                    }
                     className="sr-only peer"
                   />
                   {/* Sfondo (track) + pallino (after:) */}
@@ -66,45 +77,50 @@ export function ParametersSection({
             )
           }
 
-                return (
-                <div
-                  key={field.id}
-                  className="flex items-center justify-between p-2.5 rounded-xl border border-border bg-bg"
+          return (
+            <div
+              key={field.id}
+              className="flex items-center justify-between p-2.5 rounded-xl border border-border bg-bg"
+            >
+              <span className="text-xs font-semibold text-text">
+                {field.label}
+              </span>
+
+              <div className="flex items-center gap-1 bg-surface border border-border rounded-lg p-0.5">
+                <button
+                  type="button"
+                  onClick={() => handleStep(field.id, -step, min)}
+                  className="w-7 h-7 flex items-center justify-center rounded-md bg-bg hover:bg-border text-text font-bold text-sm transition-colors cursor-pointer select-none active:scale-95"
                 >
-                  <span className="text-xs font-semibold text-text">{field.label}</span>
+                  -
+                </button>
 
-                  <div className="flex items-center gap-1 bg-surface border border-border rounded-lg p-0.5">
-                    <button
-                      type="button"
-                      onClick={() => handleStep(field.id, -step, min)}
-                      className="w-7 h-7 flex items-center justify-center rounded-md bg-bg hover:bg-border text-text font-bold text-sm transition-colors cursor-pointer select-none active:scale-95"
-                    >
-                      -
-                    </button>
+                <input
+                  type="number"
+                  step={step}
+                  min={min}
+                  value={values[field.id]}
+                  onChange={(e) =>
+                    handleDirectChange(
+                      field.id,
+                      e.target.value === '' ? 0 : Number(e.target.value),
+                    )
+                  }
+                  className="w-12 text-center text-xs font-semibold text-text bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                />
 
-                    <input
-                      type="number"
-                      step={step}
-                      min={min}
-                      value={values[field.id]}
-                      onChange={(e) =>
-                        handleDirectChange(field.id, e.target.value === '' ? 0 : Number(e.target.value))
-                      }
-                      className="w-12 text-center text-xs font-semibold text-text bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                    />
-
-                    <button
-                      type="button"
-                      onClick={() => handleStep(field.id, step, min)}
-                      className="w-7 h-7 flex items-center justify-center rounded-md bg-bg hover:bg-border text-text font-bold text-sm transition-colors cursor-pointer select-none active:scale-95"
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-                )
-                })}
+                <button
+                  type="button"
+                  onClick={() => handleStep(field.id, step, min)}
+                  className="w-7 h-7 flex items-center justify-center rounded-md bg-bg hover:bg-border text-text font-bold text-sm transition-colors cursor-pointer select-none active:scale-95"
+                >
+                  +
+                </button>
               </div>
-          </details>
+            </div>
           )
-          }
+        })}
+      </div>
+    </details>
+  )
+}

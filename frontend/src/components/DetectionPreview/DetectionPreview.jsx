@@ -4,7 +4,12 @@ import { getVideoPreview } from '../../api/client/client.js'
 // Wait this long after the last change before asking the backend.
 const DEBOUNCE_MS = 400
 
-export function DetectionPreview({ videoId, frames, tracking, paramsValid = true }) {
+export function DetectionPreview({
+  videoId,
+  frames,
+  tracking,
+  paramsValid = true,
+}) {
   const [frame, setFrame] = useState(0)
   const [preview, setPreview] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -31,7 +36,7 @@ export function DetectionPreview({ videoId, frames, tracking, paramsValid = true
         })
         if (active) setPreview(data)
       } catch {
-        if (active) setError("Could not compute the preview.")
+        if (active) setError('Could not compute the preview.')
       } finally {
         if (active) setLoading(false)
       }
@@ -45,10 +50,14 @@ export function DetectionPreview({ videoId, frames, tracking, paramsValid = true
   }, [videoId, frame, diameter, minmass, backgroundMethod, paramsValid])
 
   if (!videoId) {
-    return <p className="text-sm text-text-muted">Upload a video to see the preview.</p>
+    return (
+      <p className="text-sm text-text-muted">
+        Upload a video to see the preview.
+      </p>
+    )
   }
 
-    return (
+  return (
     <div className="space-y-3">
       <div className="max-w-xl mx-auto space-y-3">
         {preview && (
@@ -65,7 +74,10 @@ export function DetectionPreview({ videoId, frames, tracking, paramsValid = true
         )}
 
         <div className="space-y-1">
-          <label htmlFor="preview-frame" className="text-sm font-semibold text-text">
+          <label
+            htmlFor="preview-frame"
+            className="text-sm font-semibold text-text"
+          >
             Frame {frame} of {frames - 1}
           </label>
           <input
@@ -93,13 +105,17 @@ export function DetectionPreview({ videoId, frames, tracking, paramsValid = true
       )}
 
       {error && (
-        <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-400">
+        <p
+          role="alert"
+          className="text-sm font-medium text-red-600 dark:text-red-400"
+        >
           {error}
         </p>
       )}
 
       <p className="text-xs text-text-muted">
-        The preview uses an estimated background, so the final result may differ slightly.
+        The preview uses an estimated background, so the final result may differ
+        slightly.
       </p>
     </div>
   )

@@ -88,7 +88,10 @@ function validateField(group, name, value, fieldLimit = {}) {
     return `Must be at least ${fieldLimit.minimum}`
   }
 
-  if (fieldLimit.exclusiveMinimum !== undefined && num <= fieldLimit.exclusiveMinimum) {
+  if (
+    fieldLimit.exclusiveMinimum !== undefined &&
+    num <= fieldLimit.exclusiveMinimum
+  ) {
     return `Must be greater than ${fieldLimit.exclusiveMinimum}`
   }
 
@@ -96,7 +99,10 @@ function validateField(group, name, value, fieldLimit = {}) {
     return `Must be at most ${fieldLimit.maximum}`
   }
 
-  if (fieldLimit.exclusiveMaximum !== undefined && num >= fieldLimit.exclusiveMaximum) {
+  if (
+    fieldLimit.exclusiveMaximum !== undefined &&
+    num >= fieldLimit.exclusiveMaximum
+  ) {
     return `Must be less than ${fieldLimit.exclusiveMaximum}`
   }
 
@@ -108,7 +114,11 @@ function validateField(group, name, value, fieldLimit = {}) {
 }
 
 // Validate all parameter groups and return a map of error messages keyed by "group.field"
-function validateAll(params, limits, groups = ['tracking', 'analysis', 'filters']) {
+function validateAll(
+  params,
+  limits,
+  groups = ['tracking', 'analysis', 'filters'],
+) {
   const errors = {}
   for (const group of groups) {
     if (!params[group]) continue
@@ -131,7 +141,12 @@ function cloneParams(data) {
   }
 }
 
-export function ParamsForm({ onChange, onIlluminationChange, kindDataInput = 'video', disabled = false }) {
+export function ParamsForm({
+  onChange,
+  onIlluminationChange,
+  kindDataInput = 'video',
+  disabled = false,
+}) {
   const [defaults, setDefaults] = useState(null)
   const [limits, setLimits] = useState({})
   const [values, setValues] = useState(null)
@@ -139,15 +154,17 @@ export function ParamsForm({ onChange, onIlluminationChange, kindDataInput = 'vi
   const [loading, setLoading] = useState(true)
   const [fetchError, setFetchError] = useState(null)
 
-  const visibleGroups = kindDataInput === 'trajectories'
-    ? ['analysis', 'filters']
-    : ['tracking', 'analysis', 'filters']
+  const visibleGroups =
+    kindDataInput === 'trajectories'
+      ? ['analysis', 'filters']
+      : ['tracking', 'analysis', 'filters']
 
   const errors = values ? validateAll(values, limits, visibleGroups) : {}
   const isValid = Object.keys(errors).length === 0
 
   const illuminationName = illumination?.name.toLowerCase() ?? ''
-  const illuminationOk = illuminationName.endsWith('.tif') || illuminationName.endsWith('.tiff')
+  const illuminationOk =
+    illuminationName.endsWith('.tif') || illuminationName.endsWith('.tiff')
 
   // Keep latest onChange callback in a ref to avoid re-triggering the mount effect
   const onChangeRef = useRef(onChange)
@@ -241,9 +258,7 @@ export function ParamsForm({ onChange, onIlluminationChange, kindDataInput = 'vi
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-4">
-        <p className="text-xs text-text-muted">
-          Experiment parameters.
-        </p>
+        <p className="text-xs text-text-muted">Experiment parameters.</p>
         <button
           type="button"
           onClick={handleReset}
@@ -256,7 +271,10 @@ export function ParamsForm({ onChange, onIlluminationChange, kindDataInput = 'vi
 
       {/* File illuminazione */}
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="illumination-file-input" className="text-sm font-semibold text-text cursor-pointer">
+        <label
+          htmlFor="illumination-file-input"
+          className="text-sm font-semibold text-text cursor-pointer"
+        >
           Upload illumination file (*.tiff | *.tif)
         </label>
         <input
@@ -312,13 +330,22 @@ export function ParamsForm({ onChange, onIlluminationChange, kindDataInput = 'vi
                         type="checkbox"
                         checked={Boolean(val)}
                         disabled={disabled}
-                        onChange={(e) => handleFieldChange(group, field, e.target.checked, 'boolean')}
+                        onChange={(e) =>
+                          handleFieldChange(
+                            group,
+                            field,
+                            e.target.checked,
+                            'boolean',
+                          )
+                        }
                         className="w-4 h-4 rounded text-alga border-border focus:ring-alga cursor-pointer shrink-0"
                       />
                       <span>{label}</span>
                     </label>
                     {limit.description && (
-                      <span className="text-xs text-text-muted">{limit.description}</span>
+                      <span className="text-xs text-text-muted">
+                        {limit.description}
+                      </span>
                     )}
                   </div>
                 )
@@ -330,14 +357,19 @@ export function ParamsForm({ onChange, onIlluminationChange, kindDataInput = 'vi
                     key={field}
                     className="flex flex-col gap-1 p-3 rounded-xl border border-border bg-surface"
                   >
-                    <label htmlFor={inputId} className="text-xs font-semibold text-text">
+                    <label
+                      htmlFor={inputId}
+                      className="text-xs font-semibold text-text"
+                    >
                       {label}
                     </label>
                     <select
                       id={inputId}
                       value={val}
                       disabled={disabled}
-                      onChange={(e) => handleFieldChange(group, field, e.target.value, 'enum')}
+                      onChange={(e) =>
+                        handleFieldChange(group, field, e.target.value, 'enum')
+                      }
                       className="w-full px-3 py-2 rounded-lg border border-border bg-bg text-sm text-text focus:outline-none focus:ring-2 focus:ring-alga/50"
                     >
                       {limit.enum.map((opt) => (
@@ -347,7 +379,9 @@ export function ParamsForm({ onChange, onIlluminationChange, kindDataInput = 'vi
                       ))}
                     </select>
                     {limit.description && (
-                      <span className="text-xs text-text-muted">{limit.description}</span>
+                      <span className="text-xs text-text-muted">
+                        {limit.description}
+                      </span>
                     )}
                   </div>
                 )
@@ -362,7 +396,10 @@ export function ParamsForm({ onChange, onIlluminationChange, kindDataInput = 'vi
                     errorMsg ? 'border-red-500/70' : 'border-border'
                   }`}
                 >
-                  <label htmlFor={inputId} className="text-xs font-semibold text-text">
+                  <label
+                    htmlFor={inputId}
+                    className="text-xs font-semibold text-text"
+                  >
                     {label}
                   </label>
                   <input
@@ -370,12 +407,16 @@ export function ParamsForm({ onChange, onIlluminationChange, kindDataInput = 'vi
                     type="number"
                     min={min}
                     max={max}
-                    step={group === 'tracking' && field === 'diameter' ? 2 : step}
+                    step={
+                      group === 'tracking' && field === 'diameter' ? 2 : step
+                    }
                     value={val === null ? '' : val}
                     placeholder={field === 'memory' ? 'Auto' : undefined}
                     disabled={disabled}
                     aria-invalid={Boolean(errorMsg)}
-                    onChange={(e) => handleFieldChange(group, field, e.target.value, 'number')}
+                    onChange={(e) =>
+                      handleFieldChange(group, field, e.target.value, 'number')
+                    }
                     className={`w-full px-3 py-2 rounded-lg border bg-bg text-sm text-text focus:outline-none focus:ring-2 ${
                       errorMsg
                         ? 'border-red-500 focus:ring-red-500/40'
@@ -383,12 +424,17 @@ export function ParamsForm({ onChange, onIlluminationChange, kindDataInput = 'vi
                     }`}
                   />
                   {errorMsg && (
-                    <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
+                    <p
+                      role="alert"
+                      className="text-xs font-medium text-red-600 dark:text-red-400"
+                    >
                       {errorMsg}
                     </p>
                   )}
                   {limit.description && (
-                    <span className="text-xs text-text-muted">{limit.description}</span>
+                    <span className="text-xs text-text-muted">
+                      {limit.description}
+                    </span>
                   )}
                 </div>
               )
@@ -398,4 +444,4 @@ export function ParamsForm({ onChange, onIlluminationChange, kindDataInput = 'vi
       ))}
     </div>
   )
-}
+}

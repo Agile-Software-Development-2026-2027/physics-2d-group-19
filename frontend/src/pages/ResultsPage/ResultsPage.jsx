@@ -18,8 +18,7 @@ const TITLES = {
   omega_distribution: 'ω distribution',
   nt_stats: 'N(t)',
   tumbling_vs_gradient: 'Tumbling vs gradient',
-  tumbling_duration_vs_distance:
-    'Tumbling duration vs distance',
+  tumbling_duration_vs_distance: 'Tumbling duration vs distance',
 }
 
 const PARAM_GROUPS = [

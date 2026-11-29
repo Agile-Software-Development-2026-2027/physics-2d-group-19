@@ -129,7 +129,10 @@ export function uploadVideo(fileVideo, onProgress) {
   })
 }
 
-export async function getVideoPreview(id, { frame = 0, diameter, minmass, background_method } = {}) {
+export async function getVideoPreview(
+  id,
+  { frame = 0, diameter, minmass, background_method } = {},
+) {
   const query = new URLSearchParams({ frame })
   if (diameter !== undefined) query.set('diameter', diameter)
   if (minmass !== undefined) query.set('minmass', minmass)
@@ -248,6 +251,15 @@ export async function exportExperiments() {
   link.click()
   link.remove()
   URL.revokeObjectURL(url)
+}
+
+// POST /api/experiments/batch -> register multiple experiments with shared settings
+export async function createExperimentsBatch(payload) {
+  return await apiFetch('/experiments/batch', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
 }
 
 // GET /api/setups -> list saved setups (default first)

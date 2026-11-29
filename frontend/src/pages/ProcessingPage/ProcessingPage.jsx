@@ -8,10 +8,11 @@ export function ProcessingPage({ pollMs = 2000 }) {
 
   return (
     <div className="p-6 max-w-5xl mx-auto my-6 space-y-6">
-
       {/* 1. SELETTORE MACCHINA */}
       <fieldset className="space-y-1.5">
-        <legend className="text-sm font-semibold text-text">Select the microscope used</legend>
+        <legend className="text-sm font-semibold text-text">
+          Select the microscope used
+        </legend>
         <div className="inline-flex p-1 bg-bg border border-border rounded-xl w-full">
           {model.MACHINES.map(({ id, label }) => (
             <label
@@ -37,10 +38,11 @@ export function ProcessingPage({ pollMs = 2000 }) {
 
       {/* CARD FORM ELABORAZIONE */}
       <div className="p-6 md:p-8 bg-surface border border-border rounded-2xl shadow-sm text-left space-y-6">
-
         {/* 2. SELETTORE TIPO INPUT ANALISI */}
         <fieldset className="space-y-1.5">
-          <legend className="text-sm font-semibold text-text">What do you want to analyse?</legend>
+          <legend className="text-sm font-semibold text-text">
+            What do you want to analyse?
+          </legend>
           <div className="inline-flex p-1 bg-bg border border-border rounded-xl w-full">
             <label
               className={`flex-1 text-center py-2 px-4 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer ${
@@ -81,7 +83,10 @@ export function ProcessingPage({ pollMs = 2000 }) {
         {/* 3. CAMPO NUMERO ESPERIMENTO */}
         <div className="relative space-y-2">
           <div className="flex justify-between items-center">
-            <label htmlFor="experiment-input" className="text-sm font-semibold text-text">
+            <label
+              htmlFor="experiment-input"
+              className="text-sm font-semibold text-text"
+            >
               Experiment number
             </label>
             <Link
@@ -104,13 +109,17 @@ export function ProcessingPage({ pollMs = 2000 }) {
 
         {/* 4. FILE CARICATI E PARAMETRI */}
         <div className="pt-2">
-
           {/* FILE PRINCIPALE */}
           <div className="mb-8 pb-7 border-b border-border">
             <div className="p-5 rounded-2xl border-2 border-dashed border-alga/40 bg-alga-light/15 hover:border-alga transition-colors space-y-3">
               <div className="flex items-center justify-between">
-                <label htmlFor="main-file-input" className="text-base font-bold text-text cursor-pointer flex items-center gap-2">
-                  {model.kindDataInput === 'video' ? 'Upload video (*.avi)' : 'Upload trajectories (*.txt)'}
+                <label
+                  htmlFor="main-file-input"
+                  className="text-base font-bold text-text cursor-pointer flex items-center gap-2"
+                >
+                  {model.kindDataInput === 'video'
+                    ? 'Upload video (*.avi)'
+                    : 'Upload trajectories (*.txt)'}
                 </label>
               </div>
 
@@ -131,7 +140,6 @@ export function ProcessingPage({ pollMs = 2000 }) {
           </div>
 
           <div className="space-y-5">
-
             {model.kindDataInput === 'video' && (
               <DetectionPreview
                 key={model.video?.video_id}
@@ -159,7 +167,9 @@ export function ProcessingPage({ pollMs = 2000 }) {
                 className="w-4 h-4 accent-alga cursor-pointer"
               />
               Generate trajectory GIF
-              <span className="font-normal text-text-muted">(takes longer)</span>
+              <span className="font-normal text-text-muted">
+                (takes longer)
+              </span>
             </label>
 
             {/* Pulsante Avvia */}
@@ -186,7 +196,10 @@ export function ProcessingPage({ pollMs = 2000 }) {
             )}
 
             {model.error && (
-              <p role="alert" className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-sm font-medium">
+              <p
+                role="alert"
+                className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-sm font-medium"
+              >
                 {model.error}
               </p>
             )}

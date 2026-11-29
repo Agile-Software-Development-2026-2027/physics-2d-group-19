@@ -69,7 +69,12 @@ export function useExperimentPageModel() {
   const [transferring, setTransferring] = useState(false)
   const [isBatchMode, setIsBatchMode] = useState(false)
   const [batchIdsInput, setBatchIdsInput] = useState('')
-  const [batchPreview, setBatchPreview] = useState({ ids: [], invalidTokens: [], summary: '' })
+  const [batchPreview, setBatchPreview] = useState({
+    ids: [],
+    invalidTokens: [],
+    overLimit: false,
+    summary: '',
+  })
 
   const setBatchMode = (enabled) => {
     setIsBatchMode(enabled)
@@ -187,13 +192,15 @@ export function useExperimentPageModel() {
   const validateForm = () => {
     const newErrors = {}
     if (isBatchMode) {
-      const { ids, invalidTokens } = parseAndValidateExperimentIds(batchIdsInput)
-      if (invalidTokens.length > 0) {
+      const { ids, invalidTokens, overLimit } =
+        parseAndValidateExperimentIds(batchIdsInput)
+      if (overLimit) {
+        newErrors.exps = 'You can create at most 100 experiments at once'
+      } else if (invalidTokens.length > 0) {
         newErrors.exps = `Invalid IDs or inverted ranges: ${invalidTokens.join(', ')}`
       } else if (ids.length === 0) {
-        newErrors.exps = 'Enter at least one experiment ID or range (e.g. 466-472)'
-      } else if (ids.length > 100) {
-        newErrors.exps = 'You can create at most 100 experiments at once'
+        newErrors.exps =
+          'Enter at least one experiment ID or range (e.g. 466-472)'
       }
     } else if (
       formData.exps === '' ||
@@ -242,7 +249,10 @@ export function useExperimentPageModel() {
     try {
       if (isBatchMode) {
         const { ids } = parseAndValidateExperimentIds(batchIdsInput)
-        const res = await createExperimentsBatch({ exp_ids: ids, ...sharedFields })
+        const res = await createExperimentsBatch({
+          exp_ids: ids,
+          ...sharedFields,
+        })
         const count = res.created?.length ?? ids.length
         setMessage({
           type: 'success',

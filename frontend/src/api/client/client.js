@@ -129,7 +129,10 @@ export function uploadVideo(fileVideo, onProgress) {
   })
 }
 
-export async function getVideoPreview(id, { frame = 0, diameter, minmass, background_method } = {}) {
+export async function getVideoPreview(
+  id,
+  { frame = 0, diameter, minmass, background_method } = {},
+) {
   const query = new URLSearchParams({ frame })
   if (diameter !== undefined) query.set('diameter', diameter)
   if (minmass !== undefined) query.set('minmass', minmass)

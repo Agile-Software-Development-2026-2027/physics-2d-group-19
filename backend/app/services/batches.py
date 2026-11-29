@@ -7,6 +7,7 @@ import re
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from app.config import Settings
 from app.schemas.params import ProcessingParams
@@ -15,6 +16,9 @@ from app.services.jobs_store import read_status
 from app.services.pipeline import run_job
 
 logger = logging.getLogger(__name__)
+
+if TYPE_CHECKING:
+    from app.services.aggregate import AggregateResult
 
 
 def _save_batch(directory: Path, payload: dict) -> None:
@@ -42,10 +46,11 @@ def batch_dir(data_dir: Path, batch_id: str) -> Path:
     return directory
 
 
-def aggregate_batch(data_dir: Path, batch_id: str) -> dict[str, str | None]:
-    """Placeholder for batch aggregation (32.1) until aggregate.py is implemented."""
-    _ = (data_dir, batch_id)
-    return {}
+def aggregate_batch(data_dir: Path, batch_id: str) -> "AggregateResult":
+    """Load the service lazily to avoid a cycle with batch path resolution."""
+    from app.services.aggregate import aggregate_batch as aggregate
+
+    return aggregate(data_dir, batch_id)
 
 
 def create_batch(
@@ -97,6 +102,9 @@ def create_batch(
 def run_batch(data_dir: Path, batch_id: str) -> None:
     """Run each job in order and trigger batch aggregation at the end."""
     payload = _load_batch_raw(data_dir, batch_id)
+    # Invalidate the previous attempt's output map before a rerun starts.
+    payload["aggregate"] = {"status": "pending", "error": None}
+    _save_batch(batch_dir(data_dir, batch_id), payload)
     for job_id in payload["job_ids"]:
         try:
             run_job(data_dir, job_id)
@@ -104,11 +112,16 @@ def run_batch(data_dir: Path, batch_id: str) -> None:
             logger.exception("Unexpected error running job %s in batch %s", job_id, batch_id)
 
     try:
-        aggregate_batch(data_dir, batch_id)
-        aggregate_state: dict[str, str | None] = {"status": "done", "error": None}
+        aggregate_state = aggregate_batch(data_dir, batch_id)
     except Exception as exc:
         logger.exception("Batch %s aggregation failed", batch_id)
-        aggregate_state = {"status": "error", "error": str(exc)}
+        aggregate_state = {
+            "status": "error",
+            "error": str(exc),
+            "exp_ids": [],
+            "plots": {},
+            "results": {},
+        }
 
     latest = _load_batch_raw(data_dir, batch_id)
     latest["aggregate"] = aggregate_state

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import {
   getPlotImageUrl,
@@ -8,19 +8,8 @@ import {
   getJobConfig,
 } from '../../api/client/client.js'
 import { GifViewer } from '../../components/GifViewer/GifViewer.jsx'
+import { PlotSelect } from '../../components/PlotSelect/PlotSelect.jsx'
 import styles from './ResultsPage.module.css'
-
-const TITLES = {
-  theta_distribution: 'θ distribution',
-  flux: 'Flux',
-  density_vs_distance: 'Density vs distance',
-  angle_distribution: 'Angle distribution',
-  omega_distribution: 'ω distribution',
-  nt_stats: 'N(t)',
-  tumbling_vs_gradient: 'Tumbling vs gradient',
-  tumbling_duration_vs_distance:
-    'Tumbling duration vs distance',
-}
 
 const PARAM_GROUPS = [
   ['tracking', 'Tracking'],
@@ -40,7 +29,6 @@ export function ResultsPage() {
   const { jobId } = useParams()
   const navigate = useNavigate()
   const [plots, setPlots] = useState([])
-  const [images, setImages] = useState({})
   const [message, setMessage] = useState(null)
   const [results, setResults] = useState([])
   const [config, setConfig] = useState(null)
@@ -49,26 +37,11 @@ export function ResultsPage() {
   // The job is already finished when we get here: no polling, one load.
   useEffect(() => {
     let active = true
-    const created = []
 
     getPlotsList(jobId)
       .then((items) => {
         if (!active) return
         setPlots(items)
-        items
-          .filter((item) => item.url)
-          .forEach((item) => {
-            getPlotImageUrl(jobId, item.name)
-              .then((src) => {
-                if (!active) {
-                  URL.revokeObjectURL(src)
-                  return
-                }
-                created.push(src)
-                setImages((prev) => ({ ...prev, [item.name]: src }))
-              })
-              .catch(() => {})
-          })
       })
       .catch((err) => {
         if (!active) return
@@ -107,9 +80,14 @@ export function ResultsPage() {
 
     return () => {
       active = false
-      created.forEach((src) => URL.revokeObjectURL(src))
     }
   }, [jobId])
+
+  // PlotSelect asks for an image only when it is chosen
+  const loadImage = useCallback(
+    (name) => getPlotImageUrl(jobId, name),
+    [jobId],
+  )
 
   return (
     <main className={styles.resultsPage}>
@@ -154,29 +132,7 @@ export function ResultsPage() {
           {message}
         </p>
       )}
-      <div className={styles.plotGrid}>
-        {plots.map((plot) => {
-          const title = TITLES[plot.name] ?? plot.name
-          const src = images[plot.name]
-          return (
-            <figure key={plot.name} className={styles.plotCard}>
-              <figcaption>{title}</figcaption>
-              {src ? (
-                <>
-                  <img src={src} alt={title} />
-                  <a href={src} download={`${plot.name}.png`}>
-                    Download
-                  </a>
-                </>
-              ) : (
-                <p className={styles.plotMissing}>
-                  {plot.url ? 'Loading…' : 'Plot not available'}
-                </p>
-              )}
-            </figure>
-          )
-        })}
-      </div>
+      <PlotSelect key={jobId} plots={plots} loadImage={loadImage} />
       {results.length > 0 && (
         <section className={styles.resultsSection}>
           <h2>Data (CSV)</h2>

@@ -94,7 +94,11 @@ def test_run_batch_continues_after_error_and_reports_done_with_errors(tmp_path, 
     assert info["total"] == 3
     assert info["done"] == 2
     assert info["failed"] == 1
-    assert info["aggregate"] == {"status": "done", "error": None}
+    # These fake jobs have no scientific outputs; aggregation must report that
+    # instead of the former placeholder's unconditional success.
+    assert info["aggregate"]["status"] == "error"
+    assert info["aggregate"]["exp_ids"] == [49, 51]
+    assert all(info["aggregate"]["results"].values())
 
 
 def test_run_batch_all_done_and_aggregate_error_isolated(tmp_path, monkeypatch):
@@ -120,7 +124,13 @@ def test_run_batch_all_done_and_aggregate_error_isolated(tmp_path, monkeypatch):
     assert info["status"] == "done"
     assert info["done"] == 2
     assert info["failed"] == 0
-    assert info["aggregate"] == {"status": "error", "error": "plot error"}
+    assert info["aggregate"] == {
+        "status": "error",
+        "error": "plot error",
+        "exp_ids": [],
+        "plots": {},
+        "results": {},
+    }
 
 
 @pytest.mark.parametrize("bad_id", ["../x", "invalid", "000000000000"])

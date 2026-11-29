@@ -114,7 +114,9 @@ test.skip('shows the error of a failed job', async () => {
   await chooseFiles(user)
   await user.click(screen.getByRole('button', { name: 'Start' }))
 
-  expect(await screen.findByText('No trajectories to analyse')).toBeInTheDocument()
+  expect(
+    await screen.findByText('No trajectories to analyse'),
+  ).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled()
 })
 

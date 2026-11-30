@@ -1,5 +1,64 @@
 # Backend
 
+## Batch aggregation (32.1)
+
+`app.services.aggregate.aggregate_batch(data_dir, batch_id)` produces the batch's
+scientific outputs from completed jobs, without running tracking or analysis again.
+It uses the persisted batch parameters and each job's experiment snapshot, not the
+current global experiment settings. The batch and job identities, unique IDs and
+processing parameters must agree; inconsistent metadata fails preparation.
+
+The service returns a JSON-serializable `AggregateResult`:
+
+```json
+{
+  "status": "done",
+  "error": null,
+  "exp_ids": [49, 51],
+  "plots": {"flux": null},
+  "results": {"theta": null}
+}
+```
+
+The example abbreviates the maps: `plots` contains all eight `PLOT_NAMES`, and
+`results` all ten `RESULT_NAMES`. A null value means the output was published;
+a string means that output failed. Preparation errors and no completed jobs return
+`status: "error"`, a general message and empty maps. If every output fails, status
+is also `error`. `done` allows partial output failures: consumers must inspect the
+maps and expose only successful files. The batch runner alone persists the returned
+object under `batch.json.aggregate`; individual job statuses are never changed.
+Before aggregation, the runner retains the initial `pending` state.
+
+Output paths, relative to `APP_DATA_DIR`, are:
+
+```text
+batches/<batch_id>/aggregate/input/    # staged legacy TXT, settings and reference TIFF
+batches/<batch_id>/aggregate/results/  # <RESULT_NAMES entry>.csv
+batches/<batch_id>/aggregate/plots/    # <PLOT_NAMES entry>.png
+```
+
+The directories are the file contract for the aggregated results endpoints (32.2).
+They contain no videos or trajectory inputs. CSVs preserve the source fields and row
+order, adding `exp_id` as the first column in batch order. A missing, malformed or
+incompatible CSV prevents publication of that entire quantity; it never silently
+omits a successful experiment. Header-only CSVs are valid. Plot preparation similarly
+requires the relevant legacy TXT from every selected job, even where the core loader
+would silently skip a missing file.
+
+Plots retain the core's existing multi-experiment calculations and receive the batch
+disc radius, time step and tumbling threshold. Density normalization uses the first
+successful job's illumination snapshot, pixel scale and illumination centre. This
+assumes a batch of comparable replicates; it introduces no new grouping rules. The
+legacy illumination-zero convention is accommodated in staging by naming its copy
+`illumination1.tiff`, without altering the source job.
+
+Calls are serialized with the pipeline's process-local lock to protect Matplotlib.
+Files are built in a unique temporary directory, closed before atomic replacement,
+and old files absent from the new attempt are removed. Publication is atomic per file,
+not a transaction across the entire directory. Filesystem publication failures raise
+to the runner, which records an aggregation error; consumers must check batch state
+before serving files. Invalid or unknown batch IDs raise `KeyError`.
+
 FastAPI (Python 3.12). Every endpoint is served under `/api`.
 
 ```bash

@@ -11,7 +11,7 @@ SETTINGS_COLUMNS = [
 
 
 def load_settings(settings_path: Path) -> pd.DataFrame:
-    arr = np.genfromtxt(settings_path)
+    arr = np.genfromtxt(settings_path, ndmin=2)
     df = pd.DataFrame(arr, columns=SETTINGS_COLUMNS)
 
     int_cols = ["exps", "exp_type", "ill", "intensity", "no_skip", "ctr", "fluo", "lin", "axis"]

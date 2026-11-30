@@ -92,6 +92,11 @@ To ensure and verify that physical algorithms were not altered, all calculations
 
 ## 4. Verification and smoke testing
 
+For batch aggregation (32.1), `analyses/load_results.py:load_settings` passes
+`ndmin=2` to `numpy.genfromtxt`. This preserves the table shape for a one-row settings
+snapshot, allowing a batch with one successful experiment. Scientific calculations
+are unchanged.
+
 A dedicated headless smoke test (`backend/tests/core/test_smoke.py`) verifies that the core package executes cleanly inside the backend environment using lightweight synthetic data:
 - Verifies that all core modules import successfully without `ModuleNotFoundError`.
 - Tests synthetic cell tracking linking 3 simulated cells across 10 frames.

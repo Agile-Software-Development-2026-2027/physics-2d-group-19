@@ -2,6 +2,7 @@
 
 import json
 import logging
+import threading
 from pathlib import Path
 
 from app.schemas.params import ProcessingParams
@@ -16,6 +17,7 @@ from app.services.tracking import run_tracking
 from core.clam_pipeline.io import load_settings
 
 logger = logging.getLogger(__name__)
+_PIPELINE_LOCK = threading.Lock()
 
 
 def _load_job_params(data_dir: Path, job_id: str) -> ProcessingParams:
@@ -93,6 +95,11 @@ def _resolve_video_path(data_dir: Path, job_id: str, input_dir: Path, exp_id: in
 
 def run_job(data_dir: Path, job_id: str) -> None:
     """Never raises: any error ends in status 'error' with its message."""
+    with _PIPELINE_LOCK:
+        _run_job_unlocked(data_dir, job_id)
+
+
+def _run_job_unlocked(data_dir: Path, job_id: str) -> None:
     try:
         status_data = read_status(data_dir, job_id)
         exp_id = status_data["exp_id"]

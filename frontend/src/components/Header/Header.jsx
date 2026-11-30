@@ -22,7 +22,6 @@ export function Header({ children, backendStatus }) {
   return (
     <header className="w-full bg-surface border-b border-border shadow-xs sticky top-0 z-50 mb-6 sm:mb-10">
       <div className="max-w-7xl mx-auto px-4 py-3 sm:px-6 sm:py-4 lg:py-6 flex flex-wrap lg:flex-nowrap items-center justify-between gap-y-2.5 relative">
-
         {/* Titolo: */}
         <div className="w-full text-center order-first pb-2 border-b border-border/50 lg:border-none lg:pb-0 lg:w-auto lg:order-none lg:absolute lg:left-1/2 lg:-translate-x-1/2">
           <h1 className="font-faster text-text leading-none">
@@ -54,14 +53,15 @@ export function Header({ children, backendStatus }) {
               {username && (
                 <span className="inline-flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-semibold text-text border border-border px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full shadow-2xs">
                   <i className="fa-regular fa-user text-alga"></i>
-                  <span className="max-w-[90px] sm:max-w-none truncate">{username}</span>
+                  <span className="max-w-[90px] sm:max-w-none truncate">
+                    {username}
+                  </span>
                 </span>
               )}
               <LogoutButton />
             </>
           )}
         </div>
-
       </div>
     </header>
   )

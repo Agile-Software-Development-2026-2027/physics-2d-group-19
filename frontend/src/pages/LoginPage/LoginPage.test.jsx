@@ -104,5 +104,7 @@ test('disables the button while the request is running', async () => {
 test('shows session expired message when expired=1 query param is present', () => {
   showLoginPage('/login?expired=1')
 
-  expect(screen.getByRole('alert')).toHaveTextContent('Session expired, please log in again')
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'Session expired, please log in again',
+  )
 })

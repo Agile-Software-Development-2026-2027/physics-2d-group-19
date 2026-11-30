@@ -9,7 +9,7 @@ import {
   uploadIllumination,
   uploadVideo,
   createJob,
-  getJob
+  getJob,
 } from './client.js'
 
 afterEach(() => {
@@ -45,11 +45,19 @@ function stubXhr(status, body) {
 }
 
 it('uploadVideo sends the video as file with the token and reports progress', async () => {
-  const result = { video_id: '0123456789ab', filename: 'a.avi', size_bytes: 5, frames: 30, fps: 10 }
+  const result = {
+    video_id: '0123456789ab',
+    filename: 'a.avi',
+    size_bytes: 5,
+    frames: 30,
+    fps: 10,
+  }
   const sent = stubXhr(201, result)
   setToken('jwt')
   const progress = []
-  expect(await uploadVideo(new File(['video'], 'a.avi'), (f) => progress.push(f))).toEqual(result)
+  expect(
+    await uploadVideo(new File(['video'], 'a.avi'), (f) => progress.push(f)),
+  ).toEqual(result)
   expect(sent.method).toBe('POST')
   expect(sent.url).toContain('/api/videos')
   expect([...sent.form.keys()]).toEqual(['file'])
@@ -59,14 +67,16 @@ it('uploadVideo sends the video as file with the token and reports progress', as
 
 it('uploadVideo rejects with the HTTP status', async () => {
   stubXhr(413, { detail: 'The video exceeds the size limit' })
-  await expect(uploadVideo(new File(['video'], 'a.avi'))).rejects.toMatchObject({ status: 413 })
+  await expect(uploadVideo(new File(['video'], 'a.avi'))).rejects.toMatchObject(
+    { status: 413 },
+  )
 })
 
 it('uploadIllumination sends the image as file and returns the canonical name', async () => {
   const result = { ill: 14, filename: 'illumination14.tiff' }
-  const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-    new Response(JSON.stringify(result), { status: 201 }),
-  )
+  const spy = vi
+    .spyOn(globalThis, 'fetch')
+    .mockResolvedValue(new Response(JSON.stringify(result), { status: 201 }))
   const image = new File(['image'], 'original.tif')
   expect(await uploadIllumination(49, image)).toEqual(result)
   const [url, options] = spy.mock.calls[0]
@@ -199,7 +209,9 @@ it('does not redirect on 401 from /auth/login', async () => {
     new Response('{}', { status: 401 }),
   )
 
-  await expect(apiFetch('/auth/login', { method: 'POST' })).rejects.toMatchObject({
+  await expect(
+    apiFetch('/auth/login', { method: 'POST' }),
+  ).rejects.toMatchObject({
     status: 401,
   })
 

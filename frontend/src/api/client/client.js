@@ -262,6 +262,36 @@ export async function createExperimentsBatch(payload) {
   })
 }
 
+// GET /api/setups -> list saved setups (default first)
+export async function getSetups() {
+  return await apiFetch('/setups')
+}
+
+// POST /api/setups -> create a new saved setup
+export async function createSetup(payload) {
+  return await apiFetch('/setups', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
+// PUT /api/setups/{id} -> update or rename an existing setup
+export async function updateSetup(id, payload) {
+  return await apiFetch(`/setups/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
+// DELETE /api/setups/{id} -> delete a setup
+export async function deleteSetup(id) {
+  return await apiFetchRaw(`/setups/${id}`, {
+    method: 'DELETE',
+  })
+}
+
 export const getHealth = () => apiFetch('/health')
 export const getMe = () => apiFetch('/auth/me')
 export const getToken = () => sessionStorage.getItem('token')

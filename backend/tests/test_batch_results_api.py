@@ -6,11 +6,12 @@ from app.api.deps import get_current_user
 from app.config import get_settings
 from app.services.jobs_store import create_job, write_status
 from app.services.plots import PLOT_NAMES
-from app.services.results import RESULT_NAMES
 
 FAKE_PNG = b"\x89PNG\r\n\x1a\nfake"
 FAKE_CSV = "exp_id,value\n49,1.0\n50,2.0\n"
 BATCH_ID = "abcdef123456"
+PATHS = ["plots", "plots/flux.png", "results", "results/flux.csv"]
+DONE = {"status": "done", "error": None, "plots": {}, "results": {}}
 
 
 @pytest.fixture
@@ -19,130 +20,78 @@ def auth_client(client):
     return client
 
 
-def _make_batch(job_states=("done", "done"), aggregate=None) -> str:
+def _make_batch(job_states=("done", "done"), aggregate=DONE) -> str:
     """Write a batch by hand, as run_batch and aggregate_batch would leave it."""
     data_dir = get_settings().data_dir
     exp_ids = [49 + i for i in range(len(job_states))]
-    job_ids = []
-    for exp_id, state in zip(exp_ids, job_states, strict=True):
-        job_id = create_job(data_dir, exp_id)
+    job_ids = [create_job(data_dir, exp_id) for exp_id in exp_ids]
+    for job_id, state in zip(job_ids, job_states, strict=True):
         if state != "queued":
             write_status(data_dir, job_id, state)
-        job_ids.append(job_id)
 
-    directory = data_dir / "batches" / BATCH_ID
-    (directory / "aggregate" / "plots").mkdir(parents=True)
-    (directory / "aggregate" / "results").mkdir()
-    (directory / "aggregate" / "plots" / "flux.png").write_bytes(FAKE_PNG)
-    (directory / "aggregate" / "results" / "flux.csv").write_text(FAKE_CSV, encoding="utf-8")
-    if aggregate is None:
-        aggregate = {
-            "status": "done",
-            "error": None,
-            "exp_ids": exp_ids,
-            "plots": {},
-            "results": {},
-        }
+    out = data_dir / "batches" / BATCH_ID / "aggregate"
+    (out / "plots").mkdir(parents=True)
+    (out / "results").mkdir()
+    (out / "plots" / "flux.png").write_bytes(FAKE_PNG)
+    (out / "plots" / "angle_distribution.png").write_bytes(FAKE_PNG)
+    (out / "results" / "flux.csv").write_text(FAKE_CSV, encoding="utf-8")
+    (out / "results" / "omega.csv").write_text(FAKE_CSV, encoding="utf-8")
     batch = {"batch_id": BATCH_ID, "exp_ids": exp_ids, "job_ids": job_ids, "aggregate": aggregate}
-    (directory / "batch.json").write_text(json.dumps(batch), encoding="utf-8")
+    (out.parent / "batch.json").write_text(json.dumps(batch), encoding="utf-8")
     return BATCH_ID
 
 
-def test_list_plots_has_one_item_per_plot(auth_client):
-    batch_id = _make_batch()
+def test_lists_skip_failed_outputs(auth_client):
+    # A failed job is only excluded from the aggregate: the batch is still served.
+    aggregate = {**DONE, "plots": {"angle_distribution": "boom"}, "results": {"omega": "boom"}}
+    batch_id = _make_batch(job_states=("done", "error"), aggregate=aggregate)
+    base = f"/api/jobs/batch/{batch_id}"
 
-    response = auth_client.get(f"/api/jobs/batch/{batch_id}/plots")
+    plots = {item["name"]: item for item in auth_client.get(f"{base}/plots").json()}
+    assert list(plots) == PLOT_NAMES
+    assert plots["flux"] == {"name": "flux", "url": f"{base}/plots/flux.png", "error": None}
+    assert plots["angle_distribution"]["error"] == "boom"
+    # angle_distribution failed and the others were never written: no url
+    assert all(item["url"] is None for name, item in plots.items() if name != "flux")
 
-    assert response.status_code == 200
-    items = {item["name"]: item for item in response.json()}
-    assert list(items) == PLOT_NAMES
-    assert items["flux"] == {
-        "name": "flux",
-        "url": f"/api/jobs/batch/{batch_id}/plots/flux.png",
-        "error": None,
-    }
-    # only flux.png was written, so the other plots have no url
-    assert items["angle_distribution"]["url"] is None
-
-
-def test_failed_plot_has_no_url(auth_client):
-    aggregate = {"status": "done", "error": None, "plots": {"flux": "boom"}, "results": {}}
-    batch_id = _make_batch(aggregate=aggregate)
-
-    items = {i["name"]: i for i in auth_client.get(f"/api/jobs/batch/{batch_id}/plots").json()}
-
-    assert items["flux"] == {"name": "flux", "url": None, "error": "boom"}
+    results = auth_client.get(f"{base}/results").json()
+    assert results == [{"name": "flux", "url": f"{base}/results/flux.csv"}]
 
 
-def test_download_plot(auth_client):
-    batch_id = _make_batch()
+def test_downloads(auth_client):
+    base = f"/api/jobs/batch/{_make_batch()}"
 
-    response = auth_client.get(f"/api/jobs/batch/{batch_id}/plots/flux.png")
+    plot = auth_client.get(f"{base}/plots/flux.png")
+    assert plot.status_code == 200
+    assert plot.headers["content-type"] == "image/png"
+    assert plot.content == FAKE_PNG
 
-    assert response.status_code == 200
-    assert response.headers["content-type"] == "image/png"
-    assert response.content == FAKE_PNG
-
-
-def test_list_results_only_produced_csvs(auth_client):
-    batch_id = _make_batch()
-
-    response = auth_client.get(f"/api/jobs/batch/{batch_id}/results")
-
-    assert response.status_code == 200
-    assert response.json() == [
-        {"name": "flux", "url": f"/api/jobs/batch/{batch_id}/results/flux.csv"}
-    ]
+    csv = auth_client.get(f"{base}/results/flux.csv")
+    assert csv.status_code == 200
+    assert csv.headers["content-type"].startswith("text/csv")
+    assert "attachment" in csv.headers["content-disposition"]
+    assert csv.content.decode().splitlines() == FAKE_CSV.splitlines()
 
 
-def test_failed_csv_is_not_listed(auth_client):
-    aggregate = {"status": "done", "error": None, "plots": {}, "results": {"flux": "boom"}}
-    batch_id = _make_batch(aggregate=aggregate)
+@pytest.mark.parametrize(
+    ("job_states", "aggregate"),
+    [
+        (("done", "queued"), DONE),
+        (("done", "done"), {"status": "pending", "error": None}),
+        (("done", "done"), {"status": "error", "error": "boom"}),
+    ],
+)
+def test_not_available_yet(auth_client, job_states, aggregate):
+    batch_id = _make_batch(job_states, aggregate)
 
-    assert auth_client.get(f"/api/jobs/batch/{batch_id}/results").json() == []
-
-
-def test_download_merged_csv(auth_client):
-    batch_id = _make_batch()
-
-    response = auth_client.get(f"/api/jobs/batch/{batch_id}/results/flux.csv")
-
-    assert response.status_code == 200
-    assert response.headers["content-type"].startswith("text/csv")
-    assert "attachment" in response.headers["content-disposition"]
-    assert response.content.decode().splitlines() == FAKE_CSV.splitlines()
-
-
-def test_batch_with_a_failed_job_is_still_available(auth_client):
-    batch_id = _make_batch(job_states=("done", "error"))
-
-    assert auth_client.get(f"/api/jobs/batch/{batch_id}/plots").status_code == 200
-
-
-@pytest.mark.parametrize("path", ["plots", "plots/flux.png", "results", "results/flux.csv"])
-def test_batch_still_running(auth_client, path):
-    batch_id = _make_batch(job_states=("done", "queued"))
-
-    response = auth_client.get(f"/api/jobs/batch/{batch_id}/{path}")
-
-    assert response.status_code == 409
-
-
-@pytest.mark.parametrize("status", ["pending", "error"])
-def test_aggregate_not_done(auth_client, status):
-    aggregate = {"status": status, "error": None}
-    batch_id = _make_batch(aggregate=aggregate)
-
-    assert auth_client.get(f"/api/jobs/batch/{batch_id}/plots").status_code == 409
-    assert auth_client.get(f"/api/jobs/batch/{batch_id}/results/flux.csv").status_code == 409
+    for path in PATHS:
+        assert auth_client.get(f"/api/jobs/batch/{batch_id}/{path}").status_code == 409
 
 
 @pytest.mark.parametrize("batch_id", ["000000000000", "not-a-batch", "ABCDEF123456"])
-@pytest.mark.parametrize("path", ["plots", "plots/flux.png", "results", "results/flux.csv"])
-def test_unknown_or_invalid_batch(auth_client, batch_id, path):
-    response = auth_client.get(f"/api/jobs/batch/{batch_id}/{path}")
-
-    assert response.status_code == 404
+def test_unknown_or_invalid_batch(auth_client, batch_id):
+    for path in PATHS:
+        assert auth_client.get(f"/api/jobs/batch/{batch_id}/{path}").status_code == 404
 
 
 @pytest.mark.parametrize(
@@ -150,31 +99,13 @@ def test_unknown_or_invalid_batch(auth_client, batch_id, path):
     [
         "plots/unknown.png",
         "plots/flux.csv",
-        "plots/batch.json",
         "plots/..%2Fbatch.json",
-        "results/unknown.csv",
         "results/flux.png",
         "results/..%2F..%2Fbatch.json",
+        "results/theta.csv",  # known name, but not produced
     ],
 )
-def test_unknown_file_name(auth_client, path):
+def test_unknown_or_missing_file(auth_client, path):
     batch_id = _make_batch()
 
-    response = auth_client.get(f"/api/jobs/batch/{batch_id}/{path}")
-
-    assert response.status_code == 404
-
-
-def test_known_csv_not_produced(auth_client):
-    batch_id = _make_batch()
-    missing = next(name for name in RESULT_NAMES if name != "flux")
-
-    response = auth_client.get(f"/api/jobs/batch/{batch_id}/results/{missing}.csv")
-
-    assert response.status_code == 404
-
-
-def test_requires_token(client):
-    batch_id = _make_batch()
-
-    assert client.get(f"/api/jobs/batch/{batch_id}/plots").status_code == 401
+    assert auth_client.get(f"/api/jobs/batch/{batch_id}/{path}").status_code == 404

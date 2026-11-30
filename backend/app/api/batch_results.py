@@ -1,8 +1,4 @@
-"""Aggregated plots and merged CSVs of a finished batch (US-32, 32.2).
-
-Same shape and checks as api/plots.py and api/results.py, but the files are read
-from batches/<batch_id>/aggregate/, written by services/aggregate.py (32.1).
-"""
+"""Batch aggregate plots and CSVs (32.1 output), same checks as api/plots.py and results.py."""
 
 from pathlib import Path
 
@@ -17,16 +13,11 @@ from app.services.results import RESULT_NAMES
 
 router = APIRouter(prefix="/jobs/batch", tags=["batch-results"])
 
-# Batch states in which every job has finished (see read_batch).
-FINISHED = ("done", "done_with_errors")
+FINISHED = ("done", "done_with_errors")  # every job finished (see read_batch)
 
 
 def _aggregate_dir(batch_id: str) -> tuple[Path, dict]:
-    """Return the aggregate folder and state of a finished batch.
-
-    404 if the ID is invalid or unknown, 409 if the jobs or the aggregation
-    are not finished, or the aggregation failed.
-    """
+    """Aggregate folder and state; 404 for an unknown batch, 409 until it is ready."""
     data_dir = get_settings().data_dir
     try:
         batch = read_batch(data_dir, batch_id)
@@ -74,8 +65,7 @@ def list_batch_results(batch_id: str) -> list[ResultFileItem]:
     results_dir = directory / "results"
     errors = aggregate.get("results") or {}
 
-    # Only the merged CSVs that were produced (ResultFileItem.url can't be None).
-    items = []
+    items = []  # only the CSVs produced: ResultFileItem.url can't be None
     for name in RESULT_NAMES:
         if errors.get(name) is None and (results_dir / f"{name}.csv").is_file():
             url = f"/api/jobs/batch/{batch_id}/results/{name}.csv"
@@ -85,7 +75,6 @@ def list_batch_results(batch_id: str) -> list[ResultFileItem]:
 
 @router.get("/{batch_id}/results/{filename}")
 def get_batch_result(batch_id: str, filename: str) -> FileResponse:
-    # Same whitelist check as the plots, against the known CSV names.
     if filename.removesuffix(".csv") not in RESULT_NAMES or not filename.endswith(".csv"):
         raise HTTPException(status_code=404, detail="Result not found")
 

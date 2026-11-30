@@ -836,6 +836,7 @@ export const handlers = [
   createJobHandler,
   precheckHandler,
   createBatchHandler,
+  getBatchHandler,
   getJobHandler,
   listSetupsHandler,
   createSetupHandler,

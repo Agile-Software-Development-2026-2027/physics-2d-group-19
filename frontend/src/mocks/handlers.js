@@ -45,6 +45,23 @@ let mockExperiments = [
   },
 ]
 
+// Mock in-memory storage for registered setups
+let mockSetups = [
+  {
+    id: '000000000001',
+    name: 'Default',
+    is_default: true,
+    ill: 14,
+    intensity: 180,
+    pix_arr: 1.041667,
+    exp_type: 1,
+    ctr: 0,
+    fluo: 0,
+    lin: 0,
+    axis: 0,
+  },
+]
+
 // GET /api/experiments -> List all registered experiments
 const listExperimentsHandler = http.get('/api/experiments', () => {
   return HttpResponse.json(mockExperiments)
@@ -607,6 +624,76 @@ const exportExperimentsHandler = http.get('/api/experiments/export', () => {
   })
 })
 
+// GET /api/setups
+const listSetupsHandler = http.get('/api/setups', () => {
+  const sorted = [...mockSetups].sort((a, b) => (b.is_default ? 1 : 0) - (a.is_default ? 1 : 0))
+  return HttpResponse.json(sorted)
+})
+
+// POST /api/setups
+const createSetupHandler = http.post('/api/setups', async ({ request }) => {
+  const body = await request.json()
+  const trimmedName = (body.name || '').trim()
+
+  if (mockSetups.some((s) => s.name.toLowerCase() === trimmedName.toLowerCase())) {
+    return HttpResponse.json({ detail: `A setup named '${trimmedName}' already exists` }, { status: 409 })
+  }
+
+  if (body.is_default) {
+    mockSetups.forEach((s) => { s.is_default = false })
+  }
+
+  const id = Math.random().toString(16).substring(2, 14).padStart(12, '0')
+  const newSetup = { ...body, id, name: trimmedName, is_default: Boolean(body.is_default) }
+  mockSetups.push(newSetup)
+  return HttpResponse.json(newSetup, { status: 201 })
+})
+
+// PUT /api/setups/:id
+const updateSetupHandler = http.put('/api/setups/:id', async ({ params, request }) => {
+  const body = await request.json()
+  const { id } = params
+  const idx = mockSetups.findIndex((s) => s.id === id)
+  if (idx === -1) {
+    return HttpResponse.json({ detail: 'Setup not found' }, { status: 404 })
+  }
+
+  const trimmedName = (body.name || '').trim()
+  if (mockSetups.some((s) => s.id !== id && s.name.toLowerCase() === trimmedName.toLowerCase())) {
+    return HttpResponse.json({ detail: `A setup named '${trimmedName}' already exists` }, { status: 409 })
+  }
+
+  if (body.is_default) {
+    mockSetups.forEach((s) => { s.is_default = false })
+  }
+
+  const updated = { ...mockSetups[idx], ...body, id, name: trimmedName }
+  mockSetups[idx] = updated
+  return HttpResponse.json(updated)
+})
+
+// DELETE /api/setups/:id
+const deleteSetupHandler = http.delete('/api/setups/:id', ({ params }) => {
+  const { id } = params
+  const idx = mockSetups.findIndex((s) => s.id === id)
+  if (idx === -1) {
+    return HttpResponse.json({ detail: 'Setup not found' }, { status: 404 })
+  }
+
+  if (mockSetups.length === 1) {
+    return HttpResponse.json({ detail: 'Cannot delete the only setup' }, { status: 409 })
+  }
+
+  const wasDefault = mockSetups[idx].is_default
+  mockSetups.splice(idx, 1)
+
+  if (wasDefault && mockSetups.length > 0) {
+    mockSetups[0].is_default = true
+  }
+
+  return new HttpResponse(null, { status: 204 })
+})
+
 // POST /api/experiments/batch -> Register multiple experiments at once
 const createExperimentsBatchHandler = http.post(
   '/api/experiments/batch',
@@ -660,4 +747,8 @@ export const handlers = [
   downloadPlotHandler,
   createJobHandler,
   getJobHandler,
+  listSetupsHandler,
+  createSetupHandler,
+  updateSetupHandler,
+  deleteSetupHandler,
 ]

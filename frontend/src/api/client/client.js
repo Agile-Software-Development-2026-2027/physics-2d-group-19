@@ -185,6 +185,28 @@ export async function downloadElaborationResultCsv(id, grandezza) {
 export async function createJob(formData) {
   return await apiFetch('/jobs', { method: 'POST', body: formData })
 }
+// POST /api/jobs/precheck -> one row per experiment: files found and ready/reason
+export async function precheckExperiments(expIds) {
+  return await apiFetch('/jobs/precheck', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ exp_ids: expIds }),
+  })
+}
+
+// POST /api/jobs/batch -> {batch_id, job_ids, skipped}
+export async function createBatch(expIds, params, makeGif) {
+  return await apiFetch('/jobs/batch', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      exp_ids: expIds,
+      params: params ?? null,
+      make_gif: makeGif,
+    }),
+  })
+}
+
 // GET /api/jobs/{job_id} -> get_job
 export async function getJob(id) {
   return await apiFetch(`/jobs/${id}`)

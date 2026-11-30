@@ -494,6 +494,39 @@ const createBatchHandler = http.post('/api/jobs/batch', async ({ request }) => {
   )
 })
 
+// GET /api/jobs/batch/{batch_id} -> get_batch
+const BATCH_STEPS = [
+  ['queued', 'queued', 'queued'],
+  ['done', 'tracking', 'queued'],
+  ['done', 'error', 'analysis'],
+  ['done', 'error', 'done'],
+]
+let batchPolls = 0
+const getBatchHandler = http.get('/api/jobs/batch/:batchId', ({ params }) => {
+  const states = BATCH_STEPS[Math.min(batchPolls, BATCH_STEPS.length - 1)]
+  batchPolls += 1
+  const done = states.filter((s) => s === 'done').length
+  const failed = states.filter((s) => s === 'error').length
+  const finished = done + failed === states.length
+  let status = 'running'
+  if (states.every((s) => s === 'queued')) status = 'queued'
+  else if (finished) status = failed ? 'done_with_errors' : 'done'
+  return HttpResponse.json({
+    batch_id: params.batchId,
+    status,
+    total: states.length,
+    done,
+    failed,
+    jobs: states.map((s, i) => ({
+      exp_id: 466 + i,
+      job_id: String(i + 1).padStart(12, '0'),
+      status: s,
+      error: s === 'error' ? 'Tracking failed' : null,
+    })),
+    aggregate: { status: finished ? 'done' : 'pending', error: null },
+  })
+})
+
 const getJobHandler = http.get('/api/jobs/:id', ({ params }) => {
   if (!jobPolls.has(params.id))
     return HttpResponse.json({ detail: 'Job not found' }, { status: 404 })

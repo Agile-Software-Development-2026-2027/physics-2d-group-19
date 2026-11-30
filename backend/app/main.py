@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api import (
     auth,
     batch_results,
+    batches,
     experiments,
     gif,
     health,
@@ -51,6 +52,7 @@ def create_app() -> FastAPI:
         # Before jobs.router: /jobs/precheck is a fixed path under /jobs.
         precheck.router,
         # Before jobs.router, so /jobs/batch/... is never read as a job ID.
+        batches.router,
         batch_results.router,
         jobs.router,
         plots.router,

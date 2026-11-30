@@ -207,6 +207,11 @@ export async function createBatch(expIds, params, makeGif) {
   })
 }
 
+// GET /api/jobs/batch/{batch_id} -> get_batch (backend/app/api/batches.py)
+export async function getBatch(batchId) {
+  return await apiFetch(`/jobs/batch/${batchId}`)
+}
+
 // GET /api/jobs/{job_id} -> get_job
 export async function getJob(id) {
   return await apiFetch(`/jobs/${id}`)

@@ -439,6 +439,61 @@ const createJobHandler = http.post('/api/jobs', () => {
   return HttpResponse.json({ job_id: jobId, status: 'queued' }, { status: 202 })
 })
 
+// POST /api/jobs/precheck -> precheck_experiments (backend/app/api/precheck.py, 31.3)
+// Fake rule: 49 and 50 are ready, 51 has no illumination, the rest are not registered
+const precheckHandler = http.post('/api/jobs/precheck', async ({ request }) => {
+  const { exp_ids } = await request.json()
+  return HttpResponse.json(
+    exp_ids.map((exp_id) => {
+      if (exp_id === 49 || exp_id === 50)
+        return {
+          exp_id,
+          registered: true,
+          no_skip: true,
+          video: `tAlgae${exp_id}.avi`,
+          trajectories: null,
+          illumination: 'illumination14.tiff',
+          ready: true,
+          reason: null,
+        }
+      if (exp_id === 51)
+        return {
+          exp_id,
+          registered: true,
+          no_skip: true,
+          video: 'tAlgae51.avi',
+          trajectories: null,
+          illumination: null,
+          ready: false,
+          reason: 'no illumination14.tiff',
+        }
+      return {
+        exp_id,
+        registered: false,
+        no_skip: null,
+        video: null,
+        trajectories: null,
+        illumination: null,
+        ready: false,
+        reason: 'not registered',
+      }
+    }),
+  )
+})
+
+// POST /api/jobs/batch -> create_batch (31.2)
+const createBatchHandler = http.post('/api/jobs/batch', async ({ request }) => {
+  const { exp_ids } = await request.json()
+  return HttpResponse.json(
+    {
+      batch_id: '000000000001',
+      job_ids: exp_ids.map((_, i) => String(i + 1).padStart(12, '0')),
+      skipped: [],
+    },
+    { status: 202 },
+  )
+})
+
 const getJobHandler = http.get('/api/jobs/:id', ({ params }) => {
   if (!jobPolls.has(params.id))
     return HttpResponse.json({ detail: 'Job not found' }, { status: 404 })
@@ -746,6 +801,8 @@ export const handlers = [
   listPlotsHandler,
   downloadPlotHandler,
   createJobHandler,
+  precheckHandler,
+  createBatchHandler,
   getJobHandler,
   listSetupsHandler,
   createSetupHandler,

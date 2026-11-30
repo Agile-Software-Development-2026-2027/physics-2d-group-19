@@ -1,9 +1,29 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { createJob, getJob } from '../../api/client/client.js'
+import {
+  createBatch,
+  createJob,
+  getJob,
+  precheckExperiments,
+} from '../../api/client/client.js'
+import { parseAndValidateExperimentIds } from '../../utility/splitExperimentID.js'
 
 export type MachineType = 'microscope2d' | 'photonicsLab' | 'lightfield'
 export type InputDataType = 'trajectories' | 'video'
+export type ExperimentMode = 'single' | 'multiple'
+export type PrecheckRow = {
+  exp_id: number
+  registered: boolean
+  no_skip: boolean | null
+  video: string | null
+  trajectories: string | null
+  illumination: string | null
+  ready: boolean
+  reason: string | null
+}
+// The precheck endpoint accepts at most 50 IDs
+export const MAX_PRECHECK_IDS = 50
+
 export type JobStatus = 'queued' | 'tracking' | 'analysis' | 'plots' | 'done' | 'error'
 
 export const PHASES: Record<string, string> = {
@@ -23,6 +43,11 @@ export function useProcessingPageModel(pollMs = 2000) {
   const navigate = useNavigate()
 
   const [experiment, setExperiment] = useState('')
+  const [mode, setMode] = useState<ExperimentMode>('single')
+  const [idsInput, setIdsInput] = useState('')
+  const [precheckRows, setPrecheckRows] = useState<PrecheckRow[] | null>(null)
+  const [checking, setChecking] = useState(false)
+  const [starting, setStarting] = useState(false)
   const [kindDataInput, setKindDataInput] = useState<InputDataType>('trajectories')
   const [kindMachine, setKindMachine] = useState<MachineType>('microscope2d')
 
@@ -45,6 +70,53 @@ export function useProcessingPageModel(pollMs = 2000) {
   const illuminationName = illumination?.name.toLowerCase() ?? ''
   const illuminationOk = illuminationName.endsWith('.tif') || illuminationName.endsWith('.tiff')
   const canSubmit = Boolean(experiment.trim()) && mainOk && illuminationOk && paramsValid && !running
+
+  const parsedIds = parseAndValidateExperimentIds(idsInput, MAX_PRECHECK_IDS)
+  const idsError = parsedIds.overLimit
+    ? parsedIds.summary
+    : parsedIds.invalidTokens.length > 0
+      ? `Not valid: ${parsedIds.invalidTokens.join(', ')}`
+      : null
+  const canCheck =
+    parsedIds.ids.length > 0 && !idsError && !checking && !starting
+  const readyIds = (precheckRows ?? [])
+    .filter((r) => r.ready)
+    .map((r) => r.exp_id)
+  const canStartBatch =
+    readyIds.length > 0 && paramsValid && !checking && !starting
+
+  const handleIdsChange = (value: string) => {
+    setIdsInput(value)
+    // The table belongs to the IDs that were checked
+    setPrecheckRows(null)
+  }
+
+  async function check() {
+    if (!canCheck) return
+    setError(null)
+    setChecking(true)
+    try {
+      setPrecheckRows(await precheckExperiments(parsedIds.ids))
+    } catch {
+      setPrecheckRows(null)
+      setError('Could not check the experiments.')
+    } finally {
+      setChecking(false)
+    }
+  }
+
+  async function startBatch() {
+    if (!canStartBatch) return
+    setError(null)
+    setStarting(true)
+    try {
+      const batch = await createBatch(readyIds, params, makeGif)
+      navigate(`/batch/${batch.batch_id}`)
+    } catch {
+      setError('Could not start the batch.')
+      setStarting(false)
+    }
+  }
 
   const handleParamsChange = (newParams: any, isValid: boolean) => {
     setParams(newParams)
@@ -104,6 +176,20 @@ export function useProcessingPageModel(pollMs = 2000) {
     MACHINES,
     experiment,
     setExperiment,
+    mode,
+    setMode,
+    idsInput,
+    handleIdsChange,
+    idsError,
+    summary: parsedIds.summary,
+    precheckRows,
+    checking,
+    starting,
+    canCheck,
+    check,
+    readyIds,
+    canStartBatch,
+    startBatch,
     kindDataInput,
     setKindDataInput,
     kindMachine,

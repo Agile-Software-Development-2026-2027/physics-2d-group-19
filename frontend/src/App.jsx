@@ -8,6 +8,7 @@ import { ProcessingPage } from './pages/ProcessingPage/ProcessingPage.jsx'
 import { MainLayout } from './layouts/MainLayout.jsx'
 import { ResultsPage } from './pages/ResultsPage/ResultsPage.jsx'
 import { ExperimentPage } from './pages/ExperimentPage/ExperimentPage.jsx'
+import { BatchPage } from './pages/BatchPage/BatchPage.jsx'
 
 export default function App() {
   const [backendStatus, setBackendStatus] = useState('checking')
@@ -28,6 +29,7 @@ export default function App() {
             <Route path="/processing" element={<ProcessingPage />} />
             <Route path="/esperimento" element={<ExperimentPage />} />
             <Route path="/risultati/:jobId" element={<ResultsPage />} />
+            <Route path="/batch/:batchId" element={<BatchPage />} />
           </Route>
         </Route>
 

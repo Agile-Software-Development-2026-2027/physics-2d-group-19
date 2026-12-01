@@ -82,8 +82,8 @@ export function AggregatedResults({ batchId }) {
       )}
       {state === 'ready' && (
         <>
-          {/* Keep the plot readable: PlotSelect stretches the image to its container */}
-          <div className="w-full max-w-xl [&_img]:max-h-[50vh] [&_img]:w-auto [&_img]:max-w-full [&_img]:mx-auto">
+          {/* Same height while loading and when shown, so the page does not jump */}
+          <div className="w-full max-w-xl [&_img]:h-[50vh] [&_img]:w-full [&_img]:object-contain [&_p]:h-[50vh] [&_p]:py-0 [&_p]:grid [&_p]:place-items-center">
             <PlotSelect key={batchId} plots={plots} loadImage={loadImage} />
           </div>
           {results.length > 0 && (

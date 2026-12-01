@@ -44,12 +44,39 @@ export function PlotSelect({ plots, loadImage, titles = PLOT_TITLES }) {
   else if (src === null) status = 'Could not load the plot.'
   else if (src === undefined) status = 'Loading…'
 
+  const position = plots.indexOf(current)
+  // The previous or next plot, going round at the ends
+  const step = (delta) =>
+    setSelected(plots[(position + delta + plots.length) % plots.length].name)
+
+  const onKeyDown = (e) => {
+    if (e.target.tagName === 'SELECT') return
+    if (e.key === 'ArrowLeft') step(-1)
+    if (e.key === 'ArrowRight') step(1)
+  }
+
+  const arrowClass =
+    'w-9 h-9 grid place-items-center rounded-lg border border-border bg-bg text-text-muted hover:text-alga hover:border-alga/40 hover:bg-alga-light transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default'
+
   return (
-    <section className="flex flex-col gap-3 p-4 rounded-xl border border-border bg-surface">
-      <div className="flex flex-wrap items-center gap-3">
-        <label htmlFor="plot-select" className="text-sm font-semibold">
+    <section
+      aria-label="Plots"
+      onKeyDown={onKeyDown}
+      className="flex flex-col gap-3 p-4 rounded-xl border border-border bg-surface"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <label htmlFor="plot-select" className="text-sm font-semibold mr-1">
           Plot
         </label>
+        <button
+          type="button"
+          aria-label="Previous plot"
+          disabled={plots.length < 2}
+          onClick={() => step(-1)}
+          className={arrowClass}
+        >
+          <i className="fa-solid fa-chevron-left" aria-hidden="true" />
+        </button>
         <select
           id="plot-select"
           value={current.name}
@@ -62,25 +89,41 @@ export function PlotSelect({ plots, loadImage, titles = PLOT_TITLES }) {
             </option>
           ))}
         </select>
+        <button
+          type="button"
+          aria-label="Next plot"
+          disabled={plots.length < 2}
+          onClick={() => step(1)}
+          className={arrowClass}
+        >
+          <i className="fa-solid fa-chevron-right" aria-hidden="true" />
+        </button>
+        <span className="text-xs text-text-muted tabular-nums">
+          {position + 1} / {plots.length}
+        </span>
         {src && (
           <a
             href={src}
             download={`${current.name}.png`}
             className="ml-auto px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-alga text-alga no-underline hover:bg-alga hover:text-white transition-colors"
           >
+            <i className="fa-solid fa-download mr-1.5" aria-hidden="true" />
             Download
           </a>
         )}
       </div>
-      {status ? (
-        <p className="py-16 text-center text-sm text-text-muted">{status}</p>
-      ) : (
-        <img
-          src={src}
-          alt={title(current.name)}
-          className="w-full h-auto rounded-lg bg-white"
-        />
-      )}
+      {/* A light graph-paper sheet behind the plot */}
+      <div className="rounded-lg border border-border p-3 bg-[linear-gradient(var(--color-border)_1px,transparent_1px),linear-gradient(90deg,var(--color-border)_1px,transparent_1px)] bg-[size:24px_24px]">
+        {status ? (
+          <p className="py-24 text-center text-sm text-text-muted">{status}</p>
+        ) : (
+          <img
+            src={src}
+            alt={title(current.name)}
+            className="w-full h-auto rounded-md bg-white shadow-sm"
+          />
+        )}
+      </div>
     </section>
   )
 }

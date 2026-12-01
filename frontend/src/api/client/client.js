@@ -212,6 +212,35 @@ export async function getBatch(batchId) {
   return await apiFetch(`/jobs/batch/${batchId}`)
 }
 
+// GET /api/jobs/batch/{batch_id}/plots -> list_batch_plots (backend/app/api/batch_results.py)
+export async function getBatchPlots(batchId) {
+  return await apiFetch(`/jobs/batch/${batchId}/plots`)
+}
+
+// GET /api/jobs/batch/{batch_id}/plots/{name}.png -> get_batch_plot
+export async function getBatchPlotImageUrl(batchId, plotName) {
+  const res = await apiFetchRaw(`/jobs/batch/${batchId}/plots/${plotName}.png`)
+  return URL.createObjectURL(await res.blob())
+}
+
+// GET /api/jobs/batch/{batch_id}/results -> list_batch_results: merged CSVs with exp_id
+export async function getBatchResults(batchId) {
+  return await apiFetch(`/jobs/batch/${batchId}/results`)
+}
+
+// GET /api/jobs/batch/{batch_id}/results/{name}.csv -> get_batch_result
+export async function downloadBatchResultCsv(batchId, name) {
+  const res = await apiFetchRaw(`/jobs/batch/${batchId}/results/${name}.csv`)
+  const url = URL.createObjectURL(await res.blob())
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `${name}_batch_${batchId}.csv`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
+}
+
 // GET /api/jobs/{job_id} -> get_job
 export async function getJob(id) {
   return await apiFetch(`/jobs/${id}`)

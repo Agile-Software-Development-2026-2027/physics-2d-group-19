@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getBatch } from '../../api/client/client.js'
+import { AggregatedResults } from '../../components/AggregatedResults/AggregatedResults.jsx'
 import { PHASES } from '../ProcessingPage/ProcessingPage.model.ts'
 
 const STATUS_LABELS = { ...PHASES, done: 'Done', error: 'Failed' }
@@ -129,7 +130,7 @@ export function BatchPage({ pollMs = 2000 }) {
             </table>
           </div>
 
-          {/* 32.3: <AggregatedResults batchId={batchId} /> goes here */}
+          <AggregatedResults batchId={batchId} />
         </>
       )}
     </main>

@@ -564,6 +564,39 @@ const downloadPlotHandler = http.get('/api/jobs/:id/plots/:name.png', () => {
   })
 })
 
+// GET /api/jobs/batch/{batch_id}/plots -> list_batch_plots
+const listBatchPlotsHandler = http.get('/api/jobs/batch/:batchId/plots', ({ params }) =>
+  HttpResponse.json(plotItems(`batch/${params.batchId}`)),
+)
+
+// GET /api/jobs/batch/{batch_id}/plots/{name}.png -> get_batch_plot
+const downloadBatchPlotHandler = http.get(
+  '/api/jobs/batch/:batchId/plots/:name.png',
+  () =>
+    new HttpResponse(new Uint8Array([137, 80, 78, 71]), {
+      headers: { 'Content-Type': 'image/png' },
+    }),
+)
+
+// GET /api/jobs/batch/{batch_id}/results -> list_batch_results
+const listBatchResultsHandler = http.get('/api/jobs/batch/:batchId/results', ({ params }) =>
+  HttpResponse.json(
+    RESULT_NAMES.map((name) => ({
+      name,
+      url: `/api/jobs/batch/${params.batchId}/results/${name}.csv`,
+    })),
+  ),
+)
+
+// GET /api/jobs/batch/{batch_id}/results/{name}.csv -> get_batch_result (with exp_id)
+const downloadBatchResultCsvHandler = http.get(
+  '/api/jobs/batch/:batchId/results/:name.csv',
+  ({ params }) =>
+    new HttpResponse(`exp_id,${params.name},dists,time\n49,0.29,794.83,4.4\n50,0.31,780.1,4.4\n`, {
+      headers: { 'Content-Type': 'text/csv' },
+    }),
+)
+
 // Tiny valid images, so the GIF viewer shows something in development
 const decodeBase64 = (text) =>
   Uint8Array.from(atob(text), (c) => c.charCodeAt(0))
@@ -837,6 +870,10 @@ export const handlers = [
   precheckHandler,
   createBatchHandler,
   getBatchHandler,
+  listBatchPlotsHandler,
+  downloadBatchPlotHandler,
+  listBatchResultsHandler,
+  downloadBatchResultCsvHandler,
   getJobHandler,
   listSetupsHandler,
   createSetupHandler,

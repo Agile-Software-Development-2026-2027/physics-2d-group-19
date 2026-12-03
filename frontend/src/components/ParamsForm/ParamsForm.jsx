@@ -269,7 +269,7 @@ export function ParamsForm({
         </button>
       </div>
 
-      {/* File illuminazione */}
+      {/* Illumination image upload */}
       <div className="flex flex-col gap-1.5">
         <label
           htmlFor="illumination-file-input"
@@ -296,13 +296,29 @@ export function ParamsForm({
         )}
       </div>
 
-      {visibleGroups.map((group) => (
-        <details
-          key={group}
-          className="group border border-border rounded-xl bg-bg/40 p-4"
-        >
+      {visibleGroups.map((group) => {
+        const groupErrorCount = Object.keys(errors).filter((key) =>
+          key.startsWith(`${group}.`),
+        ).length
+
+        return (
+          <details
+            key={group}
+            className={`group border rounded-xl bg-bg/40 p-4 transition-colors ${
+              groupErrorCount > 0 ? 'border-red-500/70' : 'border-border'
+            }`}
+          >
           <summary className="flex items-center justify-between font-semibold text-sm text-text cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden">
-            <span>{GROUP_TITLES[group]}</span>
+            <span className="flex items-center gap-2">
+              <span>{GROUP_TITLES[group]}</span>
+              {groupErrorCount > 0 && (
+                <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20">
+                  {groupErrorCount === 1
+                    ? '1 error'
+                    : `${groupErrorCount} errors`}
+                </span>
+              )}
+            </span>
             <span className="text-xs text-text-muted group-open:rotate-180 transition-transform">
               ▼
             </span>
@@ -441,7 +457,8 @@ export function ParamsForm({
             })}
           </div>
         </details>
-      ))}
+        )
+      })}
     </div>
   )
 }

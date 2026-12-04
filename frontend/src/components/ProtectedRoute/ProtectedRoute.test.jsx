@@ -12,12 +12,12 @@ describe('ProtectedRoute', () => {
     render(
       <MemoryRouter initialEntries={['/processing']}>
         <Routes>
-          <Route path="/login" element={<div>Pagina di Login</div>} />
+          <Route path="/login" element={<div>Login Page</div>} />
           <Route
             path="/processing"
             element={
               <ProtectedRoute>
-                <div>Contenuto Protetto</div>
+                <div>Protected Content</div>
               </ProtectedRoute>
             }
           />

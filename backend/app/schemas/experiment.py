@@ -30,7 +30,7 @@ class ExperimentSettings(BaseModel):
     )
 
     fluo: Literal[0, 1, 2] = Field(
-        0, description="Fluorescense image : 0=none , 1=ring , 2=gaussian"
+        0, description="Fluorescence image: 0=none, 1=ring, 2=gaussian"
     )
 
     lin: Literal[0, 1] = Field(0, description="Linear illumination : 0=no , 1=yes")

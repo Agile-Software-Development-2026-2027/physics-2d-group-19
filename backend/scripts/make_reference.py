@@ -1,16 +1,16 @@
-"""Esegue l'analisi legacy sull'esperimento 49 (radial_map=False) e salva i
-risultati attesi in backend/tests/fixtures/exp49/reference/ come .txt.gz.
+"""Run legacy analysis on experiment 49 (radial_map=False) and save the expected
+results as .txt.gz files in backend/tests/fixtures/exp49/reference/.
 
-Uso:
+Usage:
     python backend/scripts/make_reference.py [--plots DIR]
 
-Va lanciato con le versioni pinnate di numpy/pandas/scipy/matplotlib
-(vedi backend/tests/fixtures/exp49/README.md, sezione 6).
+Run with the pinned versions of numpy/pandas/scipy/matplotlib
+(see section 6 of backend/tests/fixtures/exp49/README.md).
 """
 
 import os
 
-os.environ.setdefault("MPLBACKEND", "Agg")  # deve stare prima di ogni import che tocchi matplotlib
+os.environ.setdefault("MPLBACKEND", "Agg")  # Set before importing anything that uses matplotlib
 
 import argparse
 import gzip
@@ -139,7 +139,7 @@ def save_reference(flat_results_dir: Path) -> None:
         ):
             gz.write(data)
 
-    print(f"[OK] Riferimento salvato in: {REFERENCE_DIR}")
+    print(f"[OK] Reference saved to: {REFERENCE_DIR}")
 
 
 def make_plots(flat_results_dir: Path, settings_path: Path, plots_dir: Path) -> None:
@@ -200,23 +200,24 @@ def make_plots(flat_results_dir: Path, settings_path: Path, plots_dir: Path) -> 
         save_path=plots_dir / f"tumbling_duration_vs_distance_exp{EXP_ID}.pdf",
     )
 
-    print(f"[OK] Grafici salvati in: {plots_dir}")
+    print(f"[OK] Plots saved to: {plots_dir}")
 
 
 def compare_with_lab_files(flat_results_dir: Path) -> None:
-    """Controllo (non un test automatico) che gli output generati coincidano
-    byte per byte, a meno del fine riga, con i file del laboratorio: se si',
-    i parametri usati sono quelli del laboratorio."""
-    print("\n[CONFRONTO con i file del laboratorio]")
+    """Compare generated outputs byte by byte with lab files, ignoring line endings.
+
+    This is not an automated test; matching files indicate that the lab parameters were used.
+    """
+    print("\n[COMPARISON with lab files]")
     for name in LAB_FILES:
         lab_path = FIXTURES_DIR / name
         if not lab_path.exists():
-            print(f"  [WARN] {name}: file del laboratorio non trovato in {FIXTURES_DIR}")
+            print(f"  [WARN] {name}: lab file not found in {FIXTURES_DIR}")
             continue
         generated = (flat_results_dir / name).read_bytes().replace(b"\r\n", b"\n")
         lab = lab_path.read_bytes().replace(b"\r\n", b"\n")
-        esito = "identico" if generated == lab else "DIVERSO"
-        print(f"  {name}: {esito} (md5 {hashlib.md5(lab).hexdigest()})")
+        status = "identical" if generated == lab else "DIFFERENT"
+        print(f"  {name}: {status} (md5 {hashlib.md5(lab).hexdigest()})")
 
 
 def main() -> None:
@@ -225,7 +226,7 @@ def main() -> None:
         "--plots",
         type=Path,
         metavar="DIR",
-        help="salva anche i grafici PDF in DIR (fuori dal repo: non vanno committati)",
+        help="also save PDF plots to DIR (outside the repo; do not commit them)",
     )
     args = parser.parse_args()
 

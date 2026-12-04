@@ -20,9 +20,7 @@ class SetupValues(BaseModel):
     ctr: Literal[-1, 0, 1] = Field(
         0, description="Illumination centre : 0 = centre , 1 = right , -1 = left"
     )
-    fluo: Literal[0, 1, 2] = Field(
-        0, description="Fluorescence image: 0=none, 1=ring, 2=gaussian"
-    )
+    fluo: Literal[0, 1, 2] = Field(0, description="Fluorescence image: 0=none, 1=ring, 2=gaussian")
     lin: Literal[0, 1] = Field(0, description="Linear illumination : 0=no , 1=yes")
     axis: Literal[0, 1] = Field(0, description="Axis of the linear gradient : 0=x , 1=y")
 

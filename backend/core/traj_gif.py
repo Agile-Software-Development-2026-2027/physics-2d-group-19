@@ -1,14 +1,14 @@
-"""GIF/MP4 delle traiettorie U-Net + LAP di un video PINN sopra la sua illuminazione.
+"""GIF/MP4 of U-Net + LAP trajectories from a PINN video overlaid on its illumination.
 
-Sullo stile di ~/Scrivania/chlamy_sims/analysis/traj_gif.py (simulazioni):
-- sfondo: l'illuminazione del video (illuminations/illumination<ill>.tiff), stessa geometria del fotogramma;
-- ogni cellula e' un punto con una scia che sfuma (ultimi TAIL secondi). Il colore dice se, nell'ultimo
-  secondo, la cellula si avvicina al centro vero dell'anello (blu) o se ne allontana (arancio);
-- cerchio tratteggiato: disc_radius (luce al 5%, dal centro vero), lo stesso dell'analisi;
-- sotto: rho_in/rho_out (dentro/fuori dal disco) per tutto il video, con il cursore sul fotogramma.
-Le posizioni sono quelle di tracking/tAlgae<N>.txt (tutte le tracce, senza i filtri dell'analisi).
-Scritte nella figura in inglese; nel fotogramma solo tempo, potenza della luce e barra di scala (niente nome
-dell'esperimento ne' metodo di tracking).
+Based on ~/Scrivania/chlamy_sims/analysis/traj_gif.py (simulations):
+- Background: video illumination (illuminations/illumination<ill>.tiff), with matching frame geometry.
+- Cells are dots with fading trails (last TAIL seconds). Color indicates motion towards the true ring
+  centre (blue) or away from it (orange) over the last second.
+- Dashed circle: disc_radius (5% light level, from the true centre), as used in the analysis.
+- Below: rho_in/rho_out (inside/outside the disc) for the whole video, with a cursor on the current frame.
+Positions come from tracking/tAlgae<N>.txt (all tracks, without the analysis filters).
+Figure labels are in English; frames show only time, light power, and a scale bar (no experiment name
+or tracking method).
 
 Adapted from the laboratory `traj_gif.py` script: only hardcoded local paths
 (`BASE`, `ring_geometry.csv`, `talgae_settings_PINN.txt`) and external `ffmpeg` calls
@@ -390,7 +390,7 @@ def main():
                         f"{stem}.gif"], check=True)
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *src, "-c:v", "libx264", "-crf", "20",
                         "-pix_fmt", "yuv420p", "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2", f"{stem}.mp4"], check=True)
-    print(f"{stem}.gif", f"{len(idx)} frame, {step * DT * fps:g}x tempo reale")
+    print(f"{stem}.gif", f"{len(idx)} frames, {step * DT * fps:g}x realtime")
 
 
 if __name__ == "__main__":

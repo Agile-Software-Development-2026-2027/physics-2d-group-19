@@ -15,10 +15,10 @@ afterEach(() => {
 // The status is read every 300 ms instead of 2 s, so the tests are fast
 function showProcessingPage() {
   render(
-    <MemoryRouter initialEntries={['/elaborazione']}>
+    <MemoryRouter initialEntries={['/processing']}>
       <Routes>
-        <Route path="/elaborazione" element={<ProcessingPage pollMs={300} />} />
-        <Route path="/risultati/:jobId" element={<div>Results page</div>} />
+        <Route path="/processing" element={<ProcessingPage pollMs={300} />} />
+        <Route path="/results/:jobId" element={<div>Results page</div>} />
       </Routes>
     </MemoryRouter>,
   )

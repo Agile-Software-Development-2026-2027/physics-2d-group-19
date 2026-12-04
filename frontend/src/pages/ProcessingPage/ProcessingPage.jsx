@@ -121,7 +121,7 @@ export function ProcessingPage({ pollMs = 2000 }) {
                 Experiment number
               </label>
               <Link
-                to="/esperimento"
+                to="/experiment"
                 className="text-xs font-semibold text-alga hover:underline flex items-center gap-1"
               >
                 Manage experiments →
@@ -147,7 +147,7 @@ export function ProcessingPage({ pollMs = 2000 }) {
                 Experiment numbers
               </label>
               <Link
-                to="/esperimento"
+                to="/experiment"
                 className="text-xs font-semibold text-alga hover:underline flex items-center gap-1"
               >
                 Manage experiments →

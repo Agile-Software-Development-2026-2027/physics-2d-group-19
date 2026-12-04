@@ -10,11 +10,11 @@ describe('ProtectedRoute', () => {
 
   it('reindirizza a /login se il token non è presente', () => {
     render(
-      <MemoryRouter initialEntries={['/elaborazione']}>
+      <MemoryRouter initialEntries={['/processing']}>
         <Routes>
           <Route path="/login" element={<div>Pagina di Login</div>} />
           <Route
-            path="/elaborazione"
+            path="/processing"
             element={
               <ProtectedRoute>
                 <div>Contenuto Protetto</div>
@@ -33,11 +33,11 @@ describe('ProtectedRoute', () => {
     sessionStorage.setItem('token', 'fake-jwt-token')
 
     render(
-      <MemoryRouter initialEntries={['/elaborazione']}>
+      <MemoryRouter initialEntries={['/processing']}>
         <Routes>
           <Route path="/login" element={<div>Pagina di Login</div>} />
           <Route
-            path="/elaborazione"
+            path="/processing"
             element={
               <ProtectedRoute>
                 <div>Contenuto Protetto</div>

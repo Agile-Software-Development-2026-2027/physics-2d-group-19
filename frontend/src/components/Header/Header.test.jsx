@@ -15,7 +15,7 @@ function renderHeader(path) {
       </Header>
       <Routes>
         <Route path="/login" element={<p>login page</p>} />
-        <Route path="/elaborazione" element={<p>processing page</p>} />
+        <Route path="/processing" element={<p>processing page</p>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -26,16 +26,16 @@ describe('Header', () => {
     sessionStorage.clear()
   })
 
-  it('da loggato mostra il nome dell’utente e «Log out»', async () => {
+  it('when logged in it shows the user name and "Log out"', async () => {
     setToken('abc')
-    renderHeader('/elaborazione')
+    renderHeader('/processing')
 
     // il nome arriva dal mock MSW di /api/auth/me
     expect(await screen.findByText('operator')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /log out/i })).toBeInTheDocument()
   })
 
-  it('senza token non mostra né il nome né «Log out»', () => {
+  it('Without a token, it shows neither the name nor "Log out"', () => {
     renderHeader('/login')
 
     expect(
@@ -44,18 +44,18 @@ describe('Header', () => {
     expect(screen.queryByText('operator')).not.toBeInTheDocument()
   })
 
-  it('mostra sempre il contenuto passato come children', () => {
+  it('always show content passed as children', () => {
     renderHeader('/login')
 
     expect(screen.getByText('Backend: ok')).toBeInTheDocument()
   })
 
-  it('se /api/auth/me fallisce mostra «Log out» senza nome', async () => {
+  it('if /api/auth/me fails it shows "Log out" without a name', async () => {
     server.use(
       http.get('/api/auth/me', () => HttpResponse.json({}, { status: 401 })),
     )
     setToken('abc')
-    renderHeader('/elaborazione')
+    renderHeader('/processing')
 
     expect(
       await screen.findByRole('button', { name: /log out/i }),
@@ -63,10 +63,10 @@ describe('Header', () => {
     expect(screen.queryByText('operator')).not.toBeInTheDocument()
   })
 
-  it('premendo «Log out» porta al login e nasconde nome e pulsante', async () => {
+  it('pressing «Log out» takes you to the login and hides your name and button', async () => {
     setToken('abc')
     const user = userEvent.setup()
-    renderHeader('/elaborazione')
+    renderHeader('/processing')
 
     await screen.findByText('operator')
     await user.click(screen.getByRole('button', { name: /log out/i }))

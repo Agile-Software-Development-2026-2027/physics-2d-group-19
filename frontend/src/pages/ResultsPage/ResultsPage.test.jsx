@@ -6,9 +6,9 @@ import { ResultsPage } from './ResultsPage.jsx'
 
 function showResultsPage() {
   render(
-    <MemoryRouter initialEntries={['/risultati/abc123def456']}>
+    <MemoryRouter initialEntries={['/results/abc123def456']}>
       <Routes>
-        <Route path="/risultati/:jobId" element={<ResultsPage />} />
+        <Route path="/results/:jobId" element={<ResultsPage />} />
       </Routes>
     </MemoryRouter>,
   )

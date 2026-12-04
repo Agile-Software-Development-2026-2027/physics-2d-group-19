@@ -156,7 +156,7 @@ export function useProcessingPageModel(pollMs = 2000) {
         setStatus(job.status)
         if (job.status === 'done') {
           clearInterval(timer)
-          navigate(`/risultati/${jobId}`)
+          navigate(`/results/${jobId}`)
         } else if (job.status === 'error') {
           clearInterval(timer)
           setError(job.error)

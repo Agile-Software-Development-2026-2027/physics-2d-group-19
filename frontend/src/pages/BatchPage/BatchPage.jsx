@@ -115,7 +115,7 @@ export function BatchPage({ pollMs = 2000 }) {
                     <td className="px-3 py-2">
                       {job.status === 'done' ? (
                         <Link
-                          to={`/risultati/${job.job_id}`}
+                          to={`/results/${job.job_id}`}
                           className="text-alga font-semibold"
                         >
                           Open results

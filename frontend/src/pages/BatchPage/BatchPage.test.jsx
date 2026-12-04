@@ -27,7 +27,7 @@ test('follows the batch until it is finished', async () => {
   expect(screen.getByText('Tracking failed')).toBeInTheDocument()
   expect(
     screen.getAllByRole('link', { name: 'Open results' })[0],
-  ).toHaveAttribute('href', '/risultati/000000000001')
+  ).toHaveAttribute('href', '/results/000000000001')
   expect(sessionStorage.getItem('lastBatchId')).toBe('000000000001')
 })
 

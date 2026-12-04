@@ -27,8 +27,8 @@ export default function App() {
 
           <Route element={<ProtectedRoute />}>
             <Route path="/processing" element={<ProcessingPage />} />
-            <Route path="/esperimento" element={<ExperimentPage />} />
-            <Route path="/risultati/:jobId" element={<ResultsPage />} />
+            <Route path="/experiment" element={<ExperimentPage />} />
+            <Route path="/results/:jobId" element={<ResultsPage />} />
             <Route path="/batch/:batchId" element={<BatchPage />} />
           </Route>
         </Route>

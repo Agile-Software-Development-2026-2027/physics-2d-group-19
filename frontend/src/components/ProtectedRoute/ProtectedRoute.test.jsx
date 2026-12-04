@@ -8,16 +8,16 @@ describe('ProtectedRoute', () => {
     sessionStorage.clear()
   })
 
-  it('reindirizza a /login se il token non è presente', () => {
+  it('redirect to /login if token is not present', () => {
     render(
-      <MemoryRouter initialEntries={['/elaborazione']}>
+      <MemoryRouter initialEntries={['/processing']}>
         <Routes>
-          <Route path="/login" element={<div>Pagina di Login</div>} />
+          <Route path="/login" element={<div>Login Page</div>} />
           <Route
-            path="/elaborazione"
+            path="/processing"
             element={
               <ProtectedRoute>
-                <div>Contenuto Protetto</div>
+                <div>Protected Content</div>
               </ProtectedRoute>
             }
           />
@@ -25,22 +25,22 @@ describe('ProtectedRoute', () => {
       </MemoryRouter>,
     )
 
-    expect(screen.getByText('Pagina di Login')).toBeInTheDocument()
-    expect(screen.queryByText('Contenuto Protetto')).not.toBeInTheDocument()
+    expect(screen.getByText('Login Page')).toBeInTheDocument()
+    expect(screen.queryByText('Protected Content')).not.toBeInTheDocument()
   })
 
-  it('mostra il contenuto protetto se il token è presente', () => {
+  it('show protected content if token is present', () => {
     sessionStorage.setItem('token', 'fake-jwt-token')
 
     render(
-      <MemoryRouter initialEntries={['/elaborazione']}>
+      <MemoryRouter initialEntries={['/processing']}>
         <Routes>
-          <Route path="/login" element={<div>Pagina di Login</div>} />
+          <Route path="/login" element={<div>Login Page</div>} />
           <Route
-            path="/elaborazione"
+            path="/processing"
             element={
               <ProtectedRoute>
-                <div>Contenuto Protetto</div>
+                <div>Protected Content</div>
               </ProtectedRoute>
             }
           />
@@ -48,6 +48,6 @@ describe('ProtectedRoute', () => {
       </MemoryRouter>,
     )
 
-    expect(screen.getByText('Contenuto Protetto')).toBeInTheDocument()
+    expect(screen.getByText('Protected Content')).toBeInTheDocument()
   })
 })

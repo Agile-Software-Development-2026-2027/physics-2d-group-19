@@ -2,9 +2,10 @@ import av
 import numpy as np
 import pytest
 
+from app.services import tracking
 from app.services.jobs_store import create_job, job_dir, read_status
 from app.services.pipeline import run_job
-from app.services.tracking import VIDEO_UNREADABLE, check_video, run_tracking
+from app.services.tracking import VIDEO_UNREADABLE, TrackpyTrackingEngine, check_video, run_tracking
 from core.clam_pipeline.io import load_trajectories_txt
 from tests.core.test_smoke import N_FRAMES, SIZE, START_POSITIONS, TRACKING_CONFIG
 
@@ -29,11 +30,36 @@ def cell_frames():
 
 def test_run_tracking_on_synthetic_frames(tmp_path, monkeypatch, cell_frames):
     _fake_video(monkeypatch, cell_frames)
+    assert isinstance(tracking.DEFAULT_TRACKING_ENGINE, TrackpyTrackingEngine)
     txt = run_tracking(tmp_path / "tAlgae49.avi", tmp_path / "out", TRACKING_CONFIG)
     assert txt == tmp_path / "out" / "tAlgae49.txt"
+    assert txt.read_text(encoding="utf-8").splitlines()[0] == "frame,y,x,particle"
     trajectories = load_trajectories_txt(txt)
     assert trajectories["tag"].nunique() == len(START_POSITIONS)
     assert len(trajectories) == N_FRAMES * len(START_POSITIONS)
+
+
+def test_tracking_engine_contract_can_replace_default(tmp_path, monkeypatch):
+    video_path = tmp_path / "tAlgae49.avi"
+    out_dir = tmp_path / "tracking"
+    calls = []
+
+    class OtherEngine:
+        def run(self, video_path, out_dir, cfg):
+            calls.append((video_path, out_dir, cfg))
+            out_dir.mkdir()
+            txt = out_dir / f"{video_path.stem}.txt"
+            txt.write_text("frame,y,x,particle\n0,1,2,3\n1,2,3,3\n", encoding="utf-8")
+            return txt
+
+    monkeypatch.setattr(tracking, "DEFAULT_TRACKING_ENGINE", OtherEngine())
+    txt = run_tracking(video_path, out_dir, TRACKING_CONFIG)
+
+    assert calls == [(video_path, out_dir, TRACKING_CONFIG)]
+    assert txt == out_dir / "tAlgae49.txt"
+    trajectories = load_trajectories_txt(txt)
+    assert list(trajectories.columns) == ["snap", "y_px", "x_px", "tag"]
+    assert trajectories["tag"].tolist() == [3, 3]
 
 
 @pytest.mark.filterwarnings("ignore:Image is completely black")

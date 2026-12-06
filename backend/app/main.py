@@ -9,6 +9,7 @@ from app.api import (
     gif,
     health,
     history,
+    illumination,
     jobs,
     params,
     plots,
@@ -46,6 +47,7 @@ def create_app() -> FastAPI:
     # Protected API routers
     protected_routers = [
         experiments.router,
+        illumination.router,
         upload.router,
         preview.router,
         params.router,

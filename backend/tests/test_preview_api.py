@@ -98,3 +98,59 @@ def test_frame_outside_video(client, headers, video_id, monkeypatch):
 
     assert response.status_code == 422
     assert response.json()["detail"] == "Frame 999 is outside the video (0-28)"
+
+
+@pytest.fixture
+def fake_frames(monkeypatch):
+    calls = {}
+
+    def fake_raw(video_path, frame, channel):
+        calls["frame"] = frame
+        return b"png"
+
+    monkeypatch.setattr(preview_service, "frame_count", lambda video_path: 29)
+    monkeypatch.setattr(preview_service, "raw_frame_png", fake_raw)
+    return calls
+
+
+def test_frame_count(client, headers, video_id, fake_frames):
+    response = client.get(f"/api/videos/{video_id}/frames", headers=headers)
+
+    assert response.status_code == 200
+    assert response.json() == {"frame_count": 29}
+
+
+def test_raw_frame_is_a_png(client, headers, video_id, fake_frames):
+    response = client.get(f"/api/videos/{video_id}/frames/3", headers=headers)
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/png"
+    assert response.content == b"png"
+    assert fake_frames["frame"] == 3
+
+
+@pytest.mark.parametrize("path", ["frames", "frames/0"])
+def test_frames_of_unknown_video(client, headers, fake_frames, path):
+    response = client.get(f"/api/videos/000000000000/{path}", headers=headers)
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Video not found"
+
+
+@pytest.mark.parametrize("path", ["frames", "frames/0"])
+def test_frames_without_token(client, video_id, fake_frames, path):
+    response = client.get(f"/api/videos/{video_id}/{path}")
+
+    assert response.status_code == 401
+
+
+def test_raw_frame_outside_video(client, headers, video_id, monkeypatch):
+    def out_of_range(video_path, frame, channel):
+        raise ValueError("Frame 999 is outside the video (0-28)")
+
+    monkeypatch.setattr(preview_service, "raw_frame_png", out_of_range)
+
+    response = client.get(f"/api/videos/{video_id}/frames/999", headers=headers)
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Frame 999 is outside the video (0-28)"

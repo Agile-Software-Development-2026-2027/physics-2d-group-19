@@ -18,7 +18,8 @@ BACKGROUND_SAMPLE_SIZE = 50
 CIRCLE_COLOR = (255, 0, 0)
 
 
-def _frame_count(video_path: Path) -> int:
+def frame_count(video_path: Path) -> int:
+    """Returns how many frames the tracking reads, using only the video metadata."""
 
     with pims.Video(str(video_path)) as video:
         fps = float(video.frame_rate)
@@ -40,7 +41,7 @@ def detect_frame(
     video_path: Path, frame: int, params: TrackingParams
 ) -> tuple[np.ndarray, pd.DataFrame]:
     """Finds the cells on one frame; returns the frame and the positions found by trackpy."""
-    n = _frame_count(video_path)
+    n = frame_count(video_path)
 
     if frame < 0 or frame >= n:
         raise ValueError(f"Frame {frame} is outside the video (0-{n - 1})")
@@ -71,11 +72,21 @@ def detect_frame(
     return image, features
 
 
-def render_png(frame: np.ndarray, positions: pd.DataFrame, diameter: int) -> bytes:
-    """Draws a circle around each cell found on the frame; returns the image as PNG."""
+def _to_rgb(frame: np.ndarray) -> Image.Image:
     # The frame comes from the video, so its values are already 0-255.
     gray = np.clip(frame, 0, 255).astype(np.uint8)
-    image = Image.fromarray(gray).convert("RGB")
+    return Image.fromarray(gray).convert("RGB")
+
+
+def _png_bytes(image: Image.Image) -> bytes:
+    buffer = BytesIO()
+    image.save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+def render_png(frame: np.ndarray, positions: pd.DataFrame, diameter: int) -> bytes:
+    """Draws a circle around each cell found on the frame; returns the image as PNG."""
+    image = _to_rgb(frame)
     draw = ImageDraw.Draw(image)
 
     # Radius equal to the diameter: the circle surrounds the cell instead of covering its edge.
@@ -84,6 +95,13 @@ def render_png(frame: np.ndarray, positions: pd.DataFrame, diameter: int) -> byt
     for x, y in zip(positions["x"], positions["y"], strict=True):
         draw.ellipse((x - radius, y - radius, x + radius, y + radius), outline=CIRCLE_COLOR)
 
-    buffer = BytesIO()
-    image.save(buffer, format="PNG")
-    return buffer.getvalue()
+    return _png_bytes(image)
+
+
+def raw_frame_png(video_path: Path, frame: int, channel: int) -> bytes:
+    """Returns one frame as PNG, without detection; reads only that frame."""
+    n = frame_count(video_path)
+    if frame < 0 or frame >= n:
+        raise ValueError(f"Frame {frame} is outside the video (0-{n - 1})")
+    image = _read_frames(video_path, [frame], channel)[0]
+    return _png_bytes(_to_rgb(image))

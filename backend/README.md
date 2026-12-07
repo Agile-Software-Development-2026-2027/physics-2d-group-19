@@ -193,7 +193,16 @@ endpoint after saving the experiment and show the returned filename; the form is
   `minmass` and `invert` as the tracking. A frame outside the video raises `ValueError`.
 - `render_png(frame, positions, diameter)` returns a PNG of the frame, with the same size,
   and a red circle of radius `diameter` around each cell.
+- `frame_count(video_path)` returns how many frames the tracking reads, from the video
+  metadata only; the preview never offers a frame past this count.
+- `raw_frame_png(video_path, frame, channel)` returns one frame as PNG, without detection,
+  reading only that frame. A frame outside the video raises `ValueError`.
 
 The preview estimates the background on a sample of `BACKGROUND_SAMPLE_SIZE` frames
 instead of the whole video, so its result can differ slightly from the full tracking.
 
+Raw frames for the preview (35.1), without loading the whole video:
+
+- `GET /api/videos/{video_id}/frames` returns `{"frame_count": N}`.
+- `GET /api/videos/{video_id}/frames/{frame}` returns the frame as `image/png`;
+  404 if the video does not exist, 422 if the frame is outside the video.

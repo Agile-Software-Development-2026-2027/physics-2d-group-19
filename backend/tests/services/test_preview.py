@@ -6,7 +6,13 @@ import pytest
 from PIL import Image
 
 from app.schemas.params import TrackingParams
-from app.services.preview import BACKGROUND_SAMPLE_SIZE, CIRCLE_COLOR, detect_frame, render_png
+from app.services.preview import (
+    BACKGROUND_SAMPLE_SIZE,
+    CIRCLE_COLOR,
+    detect_frame,
+    raw_frame_png,
+    render_png,
+)
 from tests.core.test_smoke import N_FRAMES, SIZE, START_POSITIONS
 
 # Lab defaults, except minmass, lowered for the small synthetic cells (as in test_smoke.py)
@@ -35,7 +41,7 @@ def _fake_video(monkeypatch, frames, n_frames=None):
         # The modulo lets the short synthetic video stand in for a longer one.
         return frames[np.asarray(indices) % len(frames)]
 
-    monkeypatch.setattr("app.services.preview._frame_count", lambda path: n_frames)
+    monkeypatch.setattr("app.services.preview.frame_count", lambda path: n_frames)
     monkeypatch.setattr("app.services.preview._read_frames", fake_read)
     return reads
 
@@ -137,3 +143,27 @@ def test_renders_the_detected_cells(tmp_path, monkeypatch, cell_frames):
 
     assert pixels.shape == (SIZE, SIZE, 3)
     assert (pixels == CIRCLE_COLOR).all(axis=-1).any()
+
+
+def test_raw_frame_is_the_plain_frame(tmp_path, monkeypatch, cell_frames):
+    reads = _fake_video(monkeypatch, cell_frames)
+
+    pixels = _open_png(raw_frame_png(tmp_path / "video.avi", 5, 0))
+
+    # Only the chosen frame is read: no background sample, no whole video.
+    assert reads == [[5]]
+    assert pixels.shape == (SIZE, SIZE, 3)
+    # Same gray values as the frame, and no detection circle drawn on it.
+    expected = np.clip(cell_frames[5], 0, 255).astype(np.uint8)
+    np.testing.assert_array_equal(pixels[:, :, 0], expected)
+    assert not (pixels == CIRCLE_COLOR).all(axis=-1).any()
+
+
+@pytest.mark.parametrize("frame", [-1, N_FRAMES])
+def test_raw_frame_outside_the_video(tmp_path, monkeypatch, cell_frames, frame):
+    reads = _fake_video(monkeypatch, cell_frames)
+
+    with pytest.raises(ValueError, match="outside the video"):
+        raw_frame_png(tmp_path / "video.avi", frame, 0)
+
+    assert reads == []

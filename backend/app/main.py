@@ -1,5 +1,8 @@
-from fastapi import Depends, FastAPI
+from pathlib import Path
+
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 
 from app.api import (
     auth,
@@ -21,6 +24,8 @@ from app.api import (
 )
 from app.api.deps import get_current_user
 from app.config import get_settings
+
+FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 
 
 def create_app() -> FastAPI:
@@ -68,6 +73,31 @@ def create_app() -> FastAPI:
             prefix="/api",
             dependencies=[Depends(get_current_user)],
         )
+
+    @app.middleware("http")
+    async def serve_frontend(request: Request, call_next):
+        response = await call_next(request)
+        if response.status_code != 404:
+            return response
+
+        path = request.url.path.lstrip("/")
+        if path == "api" or path.startswith("api/"):
+            return response
+
+        frontend_dir = FRONTEND_DIST.resolve()
+        requested_file = (frontend_dir / path).resolve()
+        if not requested_file.is_relative_to(frontend_dir):
+            return response
+
+        if requested_file.is_file():
+            return FileResponse(requested_file)
+        if Path(path).suffix:
+            return response
+
+        index_file = frontend_dir / "index.html"
+        if not index_file.is_file():
+            return response
+        return FileResponse(index_file)
 
     return app
 

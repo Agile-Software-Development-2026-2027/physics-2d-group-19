@@ -77,6 +77,15 @@ ruff check . && ruff format .   # lint and format
 The frontend dev server (`frontend/`, port 5173) proxies `/api` to this backend on port 8000.
 How to write tests and the team rules are in [`TESTING.md`](../TESTING.md).
 
+## Built frontend launcher
+
+For the launcher, first build the frontend from `frontend/` with `npm run build`.
+Then run `python launch.py` from `backend/`. The backend serves the built interface and API
+on `http://127.0.0.1:8000` and opens that address in the default browser. If the app is
+already running, the launcher reuses it instead of starting another server. Stopping the
+launcher process also stops its backend; closing a browser tab alone does not reliably stop
+a server when using an arbitrary default browser.
+
 ## Users
 
 Create the first user from `backend/` (the password is asked twice and never shown):

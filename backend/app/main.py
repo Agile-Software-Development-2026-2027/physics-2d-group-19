@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
@@ -74,24 +74,29 @@ def create_app() -> FastAPI:
             dependencies=[Depends(get_current_user)],
         )
 
-    @app.get("/{path:path}", include_in_schema=False)
-    def serve_frontend(path: str):
+    @app.middleware("http")
+    async def serve_frontend(request: Request, call_next):
+        response = await call_next(request)
+        if response.status_code != 404:
+            return response
+
+        path = request.url.path.lstrip("/")
         if path == "api" or path.startswith("api/"):
-            raise HTTPException(status_code=404)
+            return response
 
         frontend_dir = FRONTEND_DIST.resolve()
         requested_file = (frontend_dir / path).resolve()
         if not requested_file.is_relative_to(frontend_dir):
-            raise HTTPException(status_code=404)
+            return response
 
         if requested_file.is_file():
             return FileResponse(requested_file)
         if Path(path).suffix:
-            raise HTTPException(status_code=404)
+            return response
 
         index_file = frontend_dir / "index.html"
         if not index_file.is_file():
-            raise HTTPException(status_code=404, detail="Frontend build not found")
+            return response
         return FileResponse(index_file)
 
     return app

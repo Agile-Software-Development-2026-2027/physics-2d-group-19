@@ -1,0 +1,18 @@
+# Template installed by desktop/install.sh (@REPO_DIR@ is replaced with the absolute path)
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Moving Chlamydomonas
+Comment=Track and analyze Chlamydomonas algae cells
+Exec="@REPO_DIR@/desktop/launch.sh"
+Path=@REPO_DIR@/backend
+Icon=@REPO_DIR@/desktop/moving-chlamydomonas.svg
+Terminal=false
+Categories=Science;Education;
+StartupNotify=true
+Actions=Stop;
+
+# Right-click context action to stop the background server cleanly
+[Desktop Action Stop]
+Name=Stop Moving Chlamydomonas
+Exec="@REPO_DIR@/desktop/launch.sh" --stop

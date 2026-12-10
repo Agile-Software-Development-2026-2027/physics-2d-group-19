@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <rect width="128" height="128" rx="28" fill="#0f2417" />
+  <!-- Illumination ring -->
+  <circle cx="64" cy="64" r="44" fill="none" stroke="#ffdc00" stroke-width="6" stroke-opacity="0.35" />
+  <circle cx="64" cy="64" r="44" fill="none" stroke="#ffdc00" stroke-width="2" stroke-dasharray="7 5" />
+  <!-- Chlamydomonas cell body -->
+  <ellipse cx="64" cy="70" rx="18" ry="22" fill="#3e8e4f" stroke="#7ee08e" stroke-width="2.5" />
+  <circle cx="64" cy="74" r="7" fill="#1b4d28" />
+  <circle cx="58" cy="62" r="3" fill="#ffdc00" />
+  <!-- Two flagella -->
+  <path d="M60 49 C52 34, 36 32, 30 42" fill="none" stroke="#7ee08e" stroke-width="3" stroke-linecap="round" />
+  <path d="M68 49 C76 34, 92 32, 98 42" fill="none" stroke="#7ee08e" stroke-width="3" stroke-linecap="round" />
+</svg>

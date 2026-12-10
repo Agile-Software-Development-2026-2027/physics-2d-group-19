@@ -148,18 +148,26 @@ export function PreviewViewer({
             className="w-full rounded-xl border border-border"
           />
         )}
-        {ring?.mask && (
-          <img
-            src={ring.mask}
-            alt=""
-            className="absolute inset-0 h-full w-full"
-          />
-        )}
-        {preview?.image && (
+        {/* The detection PNG is opaque: only show it for the current frame,
+            so a stale one never hides the raw frame while scrubbing. */}
+        {preview?.image && preview.frame === frame && (
           <img
             src={preview.image}
             alt={`Cells detected in frame ${preview.frame}`}
             className="absolute inset-0 h-full w-full"
+          />
+        )}
+        {/* The ring mask is transparent: keep it on top of both layers. Without
+            a raw frame it becomes the base layer so it keeps its height. */}
+        {ring?.mask && (
+          <img
+            src={ring.mask}
+            alt=""
+            className={
+              frameUrl
+                ? 'absolute inset-0 h-full w-full'
+                : 'w-full rounded-xl border border-border'
+            }
           />
         )}
       </div>

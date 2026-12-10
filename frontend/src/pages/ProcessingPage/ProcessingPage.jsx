@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { DetectionPreview } from '../../components/DetectionPreview/DetectionPreview.jsx'
+import { PreviewViewer } from '../../components/PreviewViewer/PreviewViewer.jsx'
 import { ParamsForm } from '../../components/ParamsForm/ParamsForm.jsx'
 import { useProcessingPageModel } from './ProcessingPage.model'
 
@@ -266,10 +266,10 @@ export function ProcessingPage({ pollMs = 2000 }) {
 
           <div className="space-y-5">
             {model.mode === 'single' && model.kindDataInput === 'video' && (
-              <DetectionPreview
-                key={model.video?.video_id}
+              <PreviewViewer
                 videoId={model.video?.video_id}
-                frames={model.video?.frames ?? 0}
+                expId={model.experiment}
+                filename={model.mainFile?.name}
                 tracking={model.params?.tracking}
                 paramsValid={model.paramsValid}
               />

@@ -634,6 +634,37 @@ const getGifFrameHandler = http.get(
   },
 )
 
+const getFrameRawHandler = http.get(
+  '/api/videos/:id/frames/:frame',
+  () => {
+    return new HttpResponse(ONE_PIXEL_PNG, {
+      headers: { 'Content-Type': 'image/png' },
+    })
+  },
+)
+
+const getFrameCountHandler = http.get(
+  '/api/videos/:id/frames',
+  () => {
+    return HttpResponse.json({ frame_count:250 })
+  },
+)
+
+const getIlluminationRingHandler = http.get(
+  '/api/experiments/:id/illumination/ring',
+  () => {
+    return HttpResponse.json({
+      ill: 14,
+      width: 640,
+      height: 480,
+      center_x: 320,
+      center_y: 240,
+      radius: 180,
+      inner_radius: 120,
+      outer_radius: 230,
+      mask: PREVIEW_PNG,
+  })
+})
 // POST /api/experiments/import -> Parse and import Clamidomoni_settings.txt
 const importExperimentsHandler = http.post(
   '/api/experiments/import',
@@ -879,4 +910,7 @@ export const handlers = [
   createSetupHandler,
   updateSetupHandler,
   deleteSetupHandler,
+  getFrameRawHandler,
+  getFrameCountHandler,
+  getIlluminationRingHandler,
 ]

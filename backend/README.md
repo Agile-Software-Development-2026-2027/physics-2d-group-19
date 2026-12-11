@@ -77,6 +77,15 @@ ruff check . && ruff format .   # lint and format
 The frontend dev server (`frontend/`, port 5173) proxies `/api` to this backend on port 8000.
 How to write tests and the team rules are in [`TESTING.md`](../TESTING.md).
 
+## Built frontend launcher
+
+For the launcher, first build the frontend from `frontend/` with `npm run build`.
+Then run `python launch.py` from `backend/`. The backend serves the built interface and API
+on `http://127.0.0.1:8000` and opens that address in the default browser. If the app is
+already running, the launcher reuses it instead of starting another server. Stopping the
+launcher process also stops its backend; closing a browser tab alone does not reliably stop
+a server when using an arbitrary default browser.
+
 ## Users
 
 Create the first user from `backend/` (the password is asked twice and never shown):
@@ -200,7 +209,16 @@ image (same size as the frames, origin top left), the fitted ring (`center_x`, `
   `minmass` and `invert` as the tracking. A frame outside the video raises `ValueError`.
 - `render_png(frame, positions, diameter)` returns a PNG of the frame, with the same size,
   and a red circle of radius `diameter` around each cell.
+- `frame_count(video_path)` returns how many frames the tracking reads, from the video
+  metadata only; the preview never offers a frame past this count.
+- `raw_frame_png(video_path, frame, channel)` returns one frame as PNG, without detection,
+  reading only that frame. A frame outside the video raises `ValueError`.
 
 The preview estimates the background on a sample of `BACKGROUND_SAMPLE_SIZE` frames
 instead of the whole video, so its result can differ slightly from the full tracking.
 
+Raw frames for the preview (35.1), without loading the whole video:
+
+- `GET /api/videos/{video_id}/frames` returns `{"frame_count": N}`.
+- `GET /api/videos/{video_id}/frames/{frame}` returns the frame as `image/png`;
+  404 if the video does not exist, 422 if the frame is outside the video.

@@ -22,7 +22,7 @@ python -m app.users list
 ```
 
 ## Running the application
-In two separate terminals:
+For development, start the backend and Vite frontend in two separate terminals:
 
 1. Backend (port 8000):
 
@@ -41,6 +41,8 @@ npm run dev
 ```
 
 Open http://localhost:5173 in your browser and log in with your operator credentials.
+
+The one-click launcher for the built frontend is documented in [`backend/README.md`](backend/README.md), and the Linux desktop icon and laboratory launch guide are in [`desktop/README.md`](desktop/README.md).
 
 ## How we work
 

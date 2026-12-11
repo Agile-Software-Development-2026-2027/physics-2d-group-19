@@ -3,6 +3,7 @@ from io import BytesIO
 import numpy as np
 import pandas as pd
 import pytest
+import tifffile
 from PIL import Image
 
 from app.schemas.params import TrackingParams
@@ -167,3 +168,14 @@ def test_raw_frame_outside_the_video(tmp_path, monkeypatch, cell_frames, frame):
         raw_frame_png(tmp_path / "video.avi", frame, 0)
 
     assert reads == []
+
+
+def test_raw_frame_from_a_tif_stack(tmp_path, cell_frames):
+    # Real reader, no fake: the preview reads a .tif stack like an .avi.
+    tif = tmp_path / "stack.tif"
+    tifffile.imwrite(str(tif), cell_frames)
+
+    pixels = _open_png(raw_frame_png(tif, 5, 0))
+
+    expected = np.clip(cell_frames[5], 0, 255).astype(np.uint8)
+    np.testing.assert_array_equal(pixels[:, :, 0], expected)

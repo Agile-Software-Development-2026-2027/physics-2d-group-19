@@ -2,6 +2,7 @@ from io import BytesIO
 
 import numpy as np
 import pytest
+import tifffile
 from PIL import Image
 
 from app.services import illumination as il
@@ -18,6 +19,12 @@ def test_ring_is_found(cx, cy, radius):
     assert ring["center_y"] == pytest.approx(cy, abs=2)
     assert ring["radius"] == pytest.approx(radius, abs=2)
     assert ring["inner_radius"] < ring["radius"] < ring["outer_radius"]
+
+
+def test_float_tiff_keeps_fractions_and_values_above_255(tmp_path):
+    field = np.array([[0.25, 300.5], [1000.75, 42.0]], dtype=np.float32)
+    tifffile.imwrite(tmp_path / "ill.tiff", field)
+    np.testing.assert_array_equal(il.load_illumination(tmp_path / "ill.tiff"), field)
 
 
 def test_mask_png_is_transparent_outside_the_lit_area():

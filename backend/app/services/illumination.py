@@ -3,8 +3,8 @@
 from io import BytesIO
 from pathlib import Path
 
-import matplotlib.image as mpimg
 import numpy as np
+import tifffile
 from PIL import Image
 from scipy.optimize import least_squares
 
@@ -16,8 +16,11 @@ RING_FIELDS = ("center_x", "center_y", "radius", "inner_radius", "outer_radius")
 
 
 def load_illumination(path: Path) -> np.ndarray:
-    """Reads the image as the analysis does; colour images become grayscale."""
-    image = mpimg.imread(path).astype(float)
+    """Reads the TIFF at its own bit depth (Pillow cuts float TIFFs to 8 bits) as grayscale."""
+    try:
+        image = tifffile.imread(path).astype(float)
+    except tifffile.TiffFileError as err:
+        raise OSError("not a TIFF image") from err
     return image[..., :3].mean(axis=2) if image.ndim == 3 else image
 
 

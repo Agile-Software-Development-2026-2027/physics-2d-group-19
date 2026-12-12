@@ -215,3 +215,17 @@ Raw frames for the preview (35.1), without loading the whole video:
 - `GET /api/videos/{video_id}/frames` returns `{"frame_count": N}`.
 - `GET /api/videos/{video_id}/frames/{frame}` returns the frame as `image/png`;
   404 if the video does not exist, 422 if the frame is outside the video.
+
+## TIF stacks in preview and tracking (PHYSTUFF2D-179, 36.2)
+
+Preview and tracking open the media with `open_frames` (36.1), so `.avi` videos and
+`.tif`/`.tiff` stacks (one multi-page file or a folder) work alike:
+
+- The preview reads only the frames it needs, one at a time.
+- `check_video` returns `(frames, fps)`; `fps` is `None` for a TIF stack.
+- `run_tracking` keeps the lab path for `.avi` (whole video in RAM, same results as before).
+  A TIF stack is never loaded whole: the background is computed one frame at a time and
+  the cells are located in blocks of `LOCATE_CHUNK_SIZE` frames.
+- With `background_method="median"`, a TIF stack uses an even sample of
+  `BACKGROUND_SAMPLE_SIZE` frames, since an exact median needs every frame in RAM.
+  `mean` is exact.

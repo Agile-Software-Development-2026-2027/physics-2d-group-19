@@ -12,6 +12,8 @@ import tifffile
 UNREADABLE_MEDIA = "Cannot read the video"
 SUPPORTED_MEDIA_EXTENSIONS = (".avi", ".tif", ".tiff")
 _TIFF_EXTS = (".tif", ".tiff")
+# First bytes of a TIFF (little/big endian) and of a BigTIFF.
+_TIFF_MAGIC = (b"II*\x00", b"MM\x00*", b"II+\x00", b"MM\x00+")
 
 
 def _extract_plane(frame: np.ndarray, channel: int) -> np.ndarray:
@@ -24,6 +26,14 @@ def _extract_plane(frame: np.ndarray, channel: int) -> np.ndarray:
 
 def _natural_key(path: Path) -> list[int | str]:
     return [int(p) if p.isdigit() else p.lower() for p in re.split(r"(\d+)", path.name)]
+
+
+def _looks_like_tiff(path: Path) -> bool:
+    try:
+        with path.open("rb") as file:
+            return file.read(4) in _TIFF_MAGIC
+    except OSError as exc:
+        raise ValueError(UNREADABLE_MEDIA) from exc
 
 
 class FrameReader:
@@ -127,6 +137,9 @@ class TiffStackReader(FrameReader):
 def open_frames(path: Path, channel: int = 0) -> FrameReader:
     """Open a supported .avi video or .tif/.tiff stack and return a lazy reader."""
     suffix = path.suffix.lower()
+    if not suffix and not path.is_dir():
+        # Uploads are stored as "content", without extension: tell the format from the bytes.
+        suffix = ".tif" if _looks_like_tiff(path) else ".avi"
     if path.is_dir() or suffix in _TIFF_EXTS:
         return TiffStackReader(path, channel=channel)
     if suffix == ".avi":

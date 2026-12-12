@@ -68,7 +68,7 @@ export function useProcessingPageModel(pollMs = 2000) {
   const mainExtension = kindDataInput === 'video' ? '.avi' : '.txt'
   const mainOk = Boolean(mainFile?.name.toLowerCase().endsWith(mainExtension))
   const illuminationName = illumination?.name.toLowerCase() ?? ''
-  const illuminationOk = illuminationName.endsWith('.tif') || illuminationName.endsWith('.tiff')
+  const illuminationOk = !illumination || illuminationName.endsWith('.tif') || illuminationName.endsWith('.tiff')
   const canSubmit = Boolean(experiment.trim()) && mainOk && illuminationOk && paramsValid && !running
 
   const parsedIds = parseAndValidateExperimentIds(idsInput, MAX_PRECHECK_IDS)
@@ -124,7 +124,7 @@ export function useProcessingPageModel(pollMs = 2000) {
   }
 
   async function start() {
-    if (!mainFile || !illumination || !paramsValid) return
+    if (!mainFile || !illuminationOk || !paramsValid) return
 
     setError(null)
     setStatus('queued')
@@ -132,7 +132,9 @@ export function useProcessingPageModel(pollMs = 2000) {
 
     formData.append('exp_id', experiment.trim())
     formData.append(kindDataInput, mainFile)
-    formData.append('illumination', illumination)
+    if (illumination) {
+      formData.append('illumination', illumination)
+    }
     formData.append('machine', kindMachine)
     if (params) {
       formData.append('params', JSON.stringify(params))
@@ -142,9 +144,13 @@ export function useProcessingPageModel(pollMs = 2000) {
     try {
       const job = await createJob(formData)
       setJobId(job.job_id)
-    } catch {
+    } catch (err: any) {
       setStatus(null)
-      setError("Could not start the processing.")
+      setError(
+        typeof err?.detail === 'string'
+          ? err.detail
+          : 'Could not start the processing.',
+      )
     }
   }
 

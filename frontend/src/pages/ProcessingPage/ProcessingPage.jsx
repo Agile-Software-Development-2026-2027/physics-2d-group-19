@@ -278,6 +278,7 @@ export function ProcessingPage({ pollMs = 2000 }) {
             {/* SEZIONE PARAMETRI DINAMICI (US-19) */}
             <ParamsForm
               kindDataInput={model.kindDataInput}
+              showIllumination={model.mode === 'single'}
               onChange={model.handleParamsChange}
               onIlluminationChange={model.setIllumination}
               disabled={model.running}

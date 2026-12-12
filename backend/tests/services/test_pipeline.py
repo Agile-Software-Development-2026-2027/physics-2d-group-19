@@ -210,3 +210,21 @@ def test_run_job_uses_external_video_path_from_config(tmp_path, monkeypatch):
     assert read_status(tmp_path, job_id)["status"] == "done"
     assert seen_video_paths == [external_video]
     assert not (base / "input" / "tAlgae49.avi").exists()
+
+
+def test_deep_learning_engine_is_rejected_until_available(tmp_path, monkeypatch):
+    job_id = create_job(tmp_path, 49)
+    (job_dir(tmp_path, job_id) / "input" / "tAlgae49.avi").write_bytes(b"fake-avi")
+    params = ProcessingParams(tracking={"engine": "deep_learning"})
+    monkeypatch.setattr("app.services.pipeline._load_job_params", lambda *a: params)
+
+    def fail(*args):
+        raise AssertionError("Trackpy must not run for the deep learning engine")
+
+    monkeypatch.setattr("app.services.pipeline.run_tracking", fail)
+
+    run_job(tmp_path, job_id)
+
+    status = read_status(tmp_path, job_id)
+    assert status["status"] == "error"
+    assert status["error"] == pipeline.DEEP_LEARNING_UNAVAILABLE

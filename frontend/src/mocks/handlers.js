@@ -117,6 +117,7 @@ const saveExperimentHandler = http.put(
 const getDefaultParamsHandler = http.get('/api/params/defaults', () => {
   return HttpResponse.json({
     tracking: {
+      engine: 'classic',
       channel: 2,
       background_subtraction: true,
       background_method: 'mean',
@@ -153,6 +154,11 @@ const getDefaultParamsHandler = http.get('/api/params/defaults', () => {
     },
     limits: {
       tracking: {
+        engine: {
+          enum: ['classic', 'deep_learning'],
+          description:
+            'Tracking engine: classic (Trackpy) or deep learning (GPU)',
+        },
         channel: { minimum: 0, description: 'Video channel index' },
         background_subtraction: {
           description: 'Subtract the video background',

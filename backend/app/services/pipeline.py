@@ -18,6 +18,7 @@ from core.clam_pipeline.io import load_settings
 
 logger = logging.getLogger(__name__)
 _PIPELINE_LOCK = threading.Lock()
+DEEP_LEARNING_UNAVAILABLE = "The deep learning tracking engine is not available yet"
 
 
 def _load_job_params(data_dir: Path, job_id: str) -> ProcessingParams:
@@ -114,6 +115,9 @@ def _run_job_unlocked(data_dir: Path, job_id: str) -> None:
 
         video_path = _resolve_video_path(data_dir, job_id, input_dir, exp_id)
         if video_path.exists():
+            # The deep learning adapter arrives with 38.3: until then fail fast and clearly.
+            if params.tracking.engine != "classic":
+                raise ValueError(DEEP_LEARNING_UNAVAILABLE)
             write_status(data_dir, job_id, "tracking")
             traj_path = run_tracking(video_path, tracking_dir, tracking_cfg)
         else:

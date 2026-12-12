@@ -5,11 +5,11 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import pims
 import trackpy as tp
 from PIL import Image, ImageDraw
 
 from app.schemas.params import TrackingParams
+from app.services.frame_reader import open_frames
 from core.tracking_core import subtract_background
 
 # Enough frames to estimate the background without reading the whole video.
@@ -20,21 +20,14 @@ CIRCLE_COLOR = (255, 0, 0)
 
 def frame_count(video_path: Path) -> int:
     """Returns how many frames the tracking reads, using only the video metadata."""
-
-    with pims.Video(str(video_path)) as video:
-        fps = float(video.frame_rate)
-        duration = float(video.duration)
-        # Same count as load_video_to_ram, so the preview never offers a frame the tracking skips.
-        return int(fps * duration - 1)
+    with open_frames(video_path) as reader:
+        return len(reader)
 
 
 def _read_frames(video_path: Path, indices: list[int], channel: int) -> np.ndarray:
-    with pims.Video(str(video_path)) as video:
-        frames = []
-        for i in indices:
-            # Same channel slicing as load_video_to_ram, so the preview sees what the tracking sees
-            frames.append(video.get_frame(i)[:, :, channel])
-        return np.stack(frames).astype(np.float32)
+    # One frame at a time: a .tif stack is never decoded whole.
+    with open_frames(video_path, channel=channel) as reader:
+        return np.stack([reader[i] for i in indices])
 
 
 def detect_frame(

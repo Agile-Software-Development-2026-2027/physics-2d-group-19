@@ -1,6 +1,9 @@
+import dataclasses
+
 import av
 import numpy as np
 import pytest
+import tifffile
 
 from app.services.jobs_store import create_job, job_dir, read_status
 from app.services.pipeline import run_job
@@ -100,3 +103,40 @@ def test_job_with_unreadable_video_ends_with_a_clear_error(tmp_path):
     status = read_status(tmp_path, job_id)
     assert status["status"] == "error"
     assert status["error"] == VIDEO_UNREADABLE
+
+
+def _write_tif(path, frames):
+    tifffile.imwrite(str(path), frames)
+    return path
+
+
+@pytest.mark.parametrize("method", ["mean", "median"])
+def test_run_tracking_on_a_tif_stack(tmp_path, monkeypatch, cell_frames, method):
+    # Blocks smaller than the stack: the trajectories must stay whole across them.
+    monkeypatch.setattr("app.services.tracking.LOCATE_CHUNK_SIZE", 3)
+
+    def no_full_load(path, channel):
+        raise AssertionError("a TIF stack must not be loaded whole")
+
+    monkeypatch.setattr("app.services.tracking.load_video_to_ram", no_full_load)
+    tif = _write_tif(tmp_path / "tAlgae49.tif", cell_frames)
+    cfg = dataclasses.replace(TRACKING_CONFIG, background_method=method)
+
+    txt = run_tracking(tif, tmp_path / "out", cfg)
+
+    trajectories = load_trajectories_txt(txt)
+    assert trajectories["tag"].nunique() == len(START_POSITIONS)
+    assert len(trajectories) == N_FRAMES * len(START_POSITIONS)
+
+
+def test_check_video_on_a_tif_stack(tmp_path, cell_frames):
+    assert check_video(_write_tif(tmp_path / "stack.tif", cell_frames)) == (N_FRAMES, None)
+
+
+def test_check_video_without_extension(tmp_path, cell_frames):
+    # Uploads are stored as "content": the format comes from the bytes, not the name.
+    avi = _write_avi(tmp_path / "video.avi").rename(tmp_path / "avi_content")
+    tif = _write_tif(tmp_path / "stack.tif", cell_frames).rename(tmp_path / "tif_content")
+
+    assert check_video(avi) == (29, 10.0)
+    assert check_video(tif) == (N_FRAMES, None)

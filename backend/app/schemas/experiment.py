@@ -73,3 +73,17 @@ class IlluminationUploadResponse(BaseModel):
 
     ill: int = Field(ge=0, description="Experiment's illumination image number")
     filename: str = Field(description="Canonical filename, e.g. illumination14.tiff")
+
+
+class IlluminationRingResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ill: int = Field(ge=0, description="Experiment's illumination image number")
+    width: int = Field(gt=0, description="Image width in pixels")
+    height: int = Field(gt=0, description="Image height in pixels")
+    center_x: float | None = Field(None, description="Ring centre, column")
+    center_y: float | None = Field(None, description="Ring centre, row")
+    radius: float | None = Field(None, description="Radius of the brightest circle")
+    inner_radius: float | None = Field(None, description="Inner edge of the lit area")
+    outer_radius: float | None = Field(None, description="Outer edge of the lit area")
+    mask: str = Field(description="Transparent PNG of the lit area as a data URL")

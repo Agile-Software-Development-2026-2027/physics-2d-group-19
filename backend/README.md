@@ -193,6 +193,13 @@ integration, and zero is not yet usable end to end through the canonical file al
 For 20.3, use this directory when the job has no illumination attached. For 16.4, call the
 endpoint after saving the experiment and show the returned filename; the form is separate.
 
+## Illumination ring for the preview (PHYSTUFF2D-163, 35.2)
+
+`GET /api/experiments/{exp_id}/illumination/ring` returns, in pixels of the illumination
+image (same size as the frames, origin top left), the fitted ring (`center_x`, `center_y`,
+`radius`, `inner_radius`, `outer_radius`; `null` when `lin` = 1), `width`, `height` and
+`mask`, a transparent PNG data URL with the lit area in yellow. 404 / 422 on missing / bad image.
+
 ## Detection preview (PHYSTUFF2D-120, 10.1–10.2)
 
 `app.services.preview` shows the cells found on one frame, before the full tracking:

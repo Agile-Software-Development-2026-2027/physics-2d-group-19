@@ -8,6 +8,10 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 class TrackingParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    # Chosen per job by the pipeline (38.1); not part of the core TrackingConfig.
+    engine: Literal["classic", "deep_learning"] = Field(
+        "classic", description="Tracking engine: classic (Trackpy) or deep learning (GPU)"
+    )
     channel: int = Field(2, ge=0, description="Video channel index")
     background_subtraction: bool = Field(True, description="Subtract the video background")
     background_method: Literal["mean", "median"] = Field(

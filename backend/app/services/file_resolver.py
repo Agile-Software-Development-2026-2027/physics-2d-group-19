@@ -5,6 +5,7 @@ from pathlib import Path
 
 from app.config import Settings
 from app.schemas.experiment import ExperimentSettings
+from app.services.frame_reader import SUPPORTED_MEDIA_EXTENSIONS
 
 # Same order as legacy-code/clam_pipeline/cli.py: microscope2D, photonicsLab, other.
 FILE_PREFIXES = ("tAlgae", "tPhot", "td")
@@ -46,7 +47,13 @@ def _find_in(directory: Path | None, names: list[str]) -> Path | None:
 
 def resolve_files(settings: Settings, data_dir: Path, exp: ExperimentSettings) -> ResolvedFiles:
     """Look up the files of exp without reading or copying them."""
-    video = _find_in(settings.video_dir, [f"{prefix}{exp.exps}.avi" for prefix in FILE_PREFIXES])
+    # Prefix order first, as in the lab code; for each prefix .avi, then the TIF stacks (US-36).
+    video_names = [
+        f"{prefix}{exp.exps}{suffix}"
+        for prefix in FILE_PREFIXES
+        for suffix in SUPPORTED_MEDIA_EXTENSIONS
+    ]
+    video = _find_in(settings.video_dir, video_names)
     trajectories = _find_in(
         settings.trajectories_dir,
         [f"{prefix}{exp.exps}.txt" for prefix in FILE_PREFIXES],

@@ -1,6 +1,8 @@
 import json
 
+import numpy as np
 import pytest
+import tifffile
 
 from app.config import get_settings
 from app.security import create_access_token
@@ -50,6 +52,30 @@ def test_valid_video_is_stored_and_described(upload, tmp_path, avi_bytes, filena
     stored = upload_path(tmp_path, body["video_id"])
     assert stored.read_bytes() == avi_bytes  # received as is, never converted
     assert json.loads((stored.parent / "meta.json").read_text())["filename"] == filename
+
+
+@pytest.mark.parametrize("filename", ["tAlgae49.tif", "tAlgae49.TIFF"])
+def test_tif_stack_is_stored_and_described(upload, tmp_path, filename):
+    stack_path = tmp_path / "source.tif"
+    tifffile.imwrite(stack_path, np.zeros((5, 16, 20), dtype=np.uint16))
+    tif_bytes = stack_path.read_bytes()
+
+    response = upload(filename, tif_bytes)
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["filename"] == filename
+    assert body["frames"] == 5
+    assert body["fps"] is None  # a stack of images has no frame rate
+    assert upload_path(tmp_path, body["video_id"]).read_bytes() == tif_bytes
+
+
+def test_unreadable_tif_is_rejected_and_deleted(upload, tmp_path):
+    response = upload("broken.tif", b"this is not a TIFF")
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == VIDEO_UNREADABLE
+    assert stored_uploads(tmp_path) == []
 
 
 @pytest.mark.parametrize("filename", ["clip.mp4", "clip.avi.txt", "no_extension"])

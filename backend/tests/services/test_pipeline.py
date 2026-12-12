@@ -228,3 +228,27 @@ def test_deep_learning_engine_is_rejected_until_available(tmp_path, monkeypatch)
     status = read_status(tmp_path, job_id)
     assert status["status"] == "error"
     assert status["error"] == pipeline.DEEP_LEARNING_UNAVAILABLE
+
+
+def test_run_job_tracks_a_local_tif_stack(tmp_path, monkeypatch):
+    job_id = create_job(tmp_path, 49)
+    base = job_dir(tmp_path, job_id)
+    stack = base / "input" / "tAlgae49.tif"
+    stack.write_bytes(b"fake-tif")
+
+    seen_video_paths = []
+
+    def fake_tracking(video_path, tracking_dir, cfg):
+        seen_video_paths.append(video_path)
+        return tracking_dir / "tAlgae49.txt"
+
+    monkeypatch.setattr("app.services.pipeline.run_tracking", fake_tracking)
+    monkeypatch.setattr("app.services.pipeline.run_analysis", lambda *a: "outputs")
+    monkeypatch.setattr("app.services.pipeline.save_legacy_txt", lambda *a: [])
+    monkeypatch.setattr("app.services.pipeline.save_csv", lambda *a: [])
+    monkeypatch.setattr("app.services.pipeline.generate_plots", lambda *a, **kw: {})
+
+    run_job(tmp_path, job_id)
+
+    assert read_status(tmp_path, job_id)["status"] == "done"
+    assert seen_video_paths == [stack]

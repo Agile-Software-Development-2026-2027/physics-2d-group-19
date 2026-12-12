@@ -21,6 +21,17 @@ export type PrecheckRow = {
   ready: boolean
   reason: string | null
 }
+// A video is an .avi or a TIF stack (US-36); trajectories are a .txt
+export const MAIN_EXTENSIONS: Record<InputDataType, string[]> = {
+  video: ['.avi', '.tif', '.tiff'],
+  trajectories: ['.txt'],
+}
+
+export function isMainFileOk(name: string | undefined, kind: InputDataType): boolean {
+  const lower = name?.toLowerCase() ?? ''
+  return MAIN_EXTENSIONS[kind].some((extension) => lower.endsWith(extension))
+}
+
 // The precheck endpoint accepts at most 50 IDs
 export const MAX_PRECHECK_IDS = 50
 
@@ -65,8 +76,8 @@ export function useProcessingPageModel(pollMs = 2000) {
 
   // Derived validations
   const running = status !== null && status !== 'done' && status !== 'error'
-  const mainExtension = kindDataInput === 'video' ? '.avi' : '.txt'
-  const mainOk = Boolean(mainFile?.name.toLowerCase().endsWith(mainExtension))
+  const mainExtensions = MAIN_EXTENSIONS[kindDataInput]
+  const mainOk = isMainFileOk(mainFile?.name, kindDataInput)
   const illuminationName = illumination?.name.toLowerCase() ?? ''
   const illuminationOk = illuminationName.endsWith('.tif') || illuminationName.endsWith('.tiff')
   const canSubmit = Boolean(experiment.trim()) && mainOk && illuminationOk && paramsValid && !running
@@ -206,7 +217,7 @@ export function useProcessingPageModel(pollMs = 2000) {
     status,
     error,
     running,
-    mainExtension,
+    mainExtensions,
     mainOk,
     illuminationOk,
     canSubmit,

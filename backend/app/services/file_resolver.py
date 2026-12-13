@@ -5,11 +5,13 @@ from pathlib import Path
 
 from app.config import Settings
 from app.schemas.experiment import ExperimentSettings
+from app.services.frame_reader import SUPPORTED_MEDIA_EXTENSIONS
 from app.services.paths_store import load_experiments_dir
 
 # Same order as legacy-code/clam_pipeline/cli.py: microscope2D, photonicsLab, other.
 FILE_PREFIXES = ("tAlgae", "tPhot", "td")
-VIDEO_SUFFIXES = (".avi", ".tiff", ".tif")
+# For each prefix .avi, then the TIF stacks (US-36): the same list the upload accepts.
+VIDEO_SUFFIXES = SUPPORTED_MEDIA_EXTENSIONS
 ILLUMINATION_SUFFIXES = (".tiff", ".tif")
 
 
@@ -72,6 +74,7 @@ def resolve_files(settings: Settings, data_dir: Path, exp: ExperimentSettings) -
     exp_root = load_experiments_dir(data_dir)
     search_dirs = _candidate_dirs(exp_root, exp.exps)
 
+    # Prefix order first, as in the lab code; for each prefix .avi, then the TIF stacks (US-36).
     video_names = [f"{prefix}{exp.exps}{ext}" for prefix in FILE_PREFIXES for ext in VIDEO_SUFFIXES]
     traj_names = [f"{prefix}{exp.exps}.txt" for prefix in FILE_PREFIXES]
     illumination_names = [f"illumination{exp.ill}{suffix}" for suffix in ILLUMINATION_SUFFIXES]

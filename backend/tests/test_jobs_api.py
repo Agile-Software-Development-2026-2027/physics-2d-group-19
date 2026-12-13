@@ -187,6 +187,21 @@ def test_create_job_with_video_id(client, headers, calls):
     assert cfg["inputs"]["video_id"] == video_id
 
 
+def test_create_job_with_uploaded_tif_stack_keeps_the_extension(client, headers, calls):
+    data_dir = get_settings().data_dir
+    video_id = save_upload(data_dir, io.BytesIO(b"tif-bytes"), "stack.TIF")
+    response = client.post(
+        "/api/jobs",
+        files={"illumination": ("illum.tiff", b"illumination")},
+        data={"exp_id": "49", "video_id": video_id},
+        headers=headers,
+    )
+    assert response.status_code == 202
+    inp = job_dir(data_dir, response.json()["job_id"]) / "input"
+    assert (inp / "tAlgae49.tif").read_bytes() == b"tif-bytes"
+    assert not (inp / "tAlgae49.avi").exists()
+
+
 @pytest.mark.parametrize("bad_video_id", ["000000000000", "../invalid"])
 def test_create_job_with_unknown_video_id_returns_404(client, headers, calls, bad_video_id):
     response = client.post(

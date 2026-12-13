@@ -11,12 +11,19 @@ from app.config import Settings
 from app.schemas.params import ProcessingParams
 from app.services.experiments_store import get_experiment, settings_path
 from app.services.file_resolver import ResolvedFiles, resolve_files
+from app.services.frame_reader import SUPPORTED_MEDIA_EXTENSIONS
 from app.services.job_config import save_config
 from app.services.jobs_store import create_job as create_stored_job
 from app.services.jobs_store import job_dir, write_status
 from app.services.uploads import upload_path
 
 logger = logging.getLogger(__name__)
+
+
+def _video_suffix(filename: str | None) -> str:
+    """Keep .tif/.tiff for TIF stacks, so the tracking reads them one frame at a time."""
+    suffix = Path(filename or "").suffix.lower()
+    return suffix if suffix in SUPPORTED_MEDIA_EXTENSIONS else ".avi"
 
 
 class JobInputValidationError(ValueError):
@@ -78,16 +85,17 @@ def prepare_job(
     try:
         input_dir = job_dir(data_dir, job_id) / "input"
         if uploaded_video is not None:
+            video_dest = input_dir / f"tAlgae{exp_id}{_video_suffix(uploaded_video_name)}"
             with (
                 uploaded_video.open("rb") as source_file,
-                (input_dir / f"tAlgae{exp_id}.avi").open("wb") as destination,
+                video_dest.open("wb") as destination,
             ):
                 shutil.copyfileobj(source_file, destination)
             inputs = {"video": uploaded_video_name, "video_id": video_id}
         elif video is not None or trajectories is not None:
             source = video if video is not None else trajectories
-            extension = "avi" if video is not None else "txt"
-            with (input_dir / f"tAlgae{exp_id}.{extension}").open("wb") as destination:
+            suffix = _video_suffix(video.filename) if video is not None else ".txt"
+            with (input_dir / f"tAlgae{exp_id}{suffix}").open("wb") as destination:
                 shutil.copyfileobj(source.file, destination)
             inputs = {("video" if video is not None else "trajectories"): source.filename}
         elif resolved.video is not None:

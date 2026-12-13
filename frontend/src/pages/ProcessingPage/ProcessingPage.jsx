@@ -124,7 +124,7 @@ export function ProcessingPage({ pollMs = 2000 }) {
             const missingFiles = []
             if (model.singleRow.registered) {
               if (!model.serverMainFile) {
-                missingFiles.push(`tAlgae${model.singleExpId}${model.mainExtension}`)
+                missingFiles.push(`tAlgae${model.singleExpId}${model.mainExtensions.join('/')}`)
               }
               if (!model.serverIlluminationFile) {
                 missingFiles.push('illumination (*.tiff)')
@@ -218,7 +218,7 @@ export function ProcessingPage({ pollMs = 2000 }) {
                     className="text-base font-bold text-text cursor-pointer flex items-center gap-2"
                   >
                     {model.kindDataInput === 'video'
-                      ? 'Upload video (*.avi)'
+                      ? 'Upload video (*.avi | *.tif | *.tiff)'
                       : 'Upload trajectories (*.txt)'}
                   </label>
                 </div>
@@ -226,14 +226,14 @@ export function ProcessingPage({ pollMs = 2000 }) {
                 <input
                   id="main-file-input"
                   type="file"
-                  accept={model.mainExtension}
+                  accept={model.mainExtensions.join(',')}
                   onChange={(e) => model.setMainFile(e.target.files[0] ?? null)}
                   className="block w-full text-sm text-text-muted border border-border rounded-xl bg-surface cursor-pointer file:mr-4 file:py-3 file:px-5 file:rounded-l-xl file:border-0 file:text-sm file:font-semibold file:bg-alga file:text-white hover:file:bg-alga-hover transition-all"
                 />
 
                 {model.mainFile && !model.mainOk && (
                   <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
-                    The file must be {model.mainExtension}
+                    The file must be {model.mainExtensions.join(' or ')}
                   </p>
                 )}
               </div>

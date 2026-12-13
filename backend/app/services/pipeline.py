@@ -8,6 +8,7 @@ from pathlib import Path
 from app.config import get_settings
 from app.schemas.params import ProcessingParams
 from app.services.analysis import run_analysis
+from app.services.frame_reader import SUPPORTED_MEDIA_EXTENSIONS
 from app.services.gif import make_gif
 from app.services.job_config import load_config
 from app.services.jobs_store import job_dir, read_status, write_status
@@ -92,10 +93,12 @@ def _load_job_um_per_px(data_dir: Path, job_id: str) -> float | None:
 
 
 def _resolve_video_path(data_dir: Path, job_id: str, input_dir: Path, exp_id: int) -> Path:
-    """Return the local input video if present, otherwise inputs.video_path from config.json."""
+    """Return the local input video or TIF stack if present, otherwise inputs.video_path."""
+    for suffix in SUPPORTED_MEDIA_EXTENSIONS:
+        local_video = input_dir / f"tAlgae{exp_id}{suffix}"
+        if local_video.exists():
+            return local_video
     local_video = input_dir / f"tAlgae{exp_id}.avi"
-    if local_video.exists():
-        return local_video
     try:
         config = load_config(data_dir, job_id)
     except (KeyError, ValueError):

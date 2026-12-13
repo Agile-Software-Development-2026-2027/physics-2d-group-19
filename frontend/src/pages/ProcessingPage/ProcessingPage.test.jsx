@@ -132,11 +132,11 @@ test.skip('keeps the file and checks it again when the kind changes', async () =
 
   // A .txt file is not a video
   await user.click(screen.getByLabelText('Video'))
-  expect(screen.getByText('The file must be .avi')).toBeInTheDocument()
+  expect(screen.getByText('The file must be .avi or .tif or .tiff')).toBeInTheDocument()
   expect(button).toBeDisabled()
 
   // Back to trajectories: the same file is valid again
   await user.click(screen.getByLabelText('Trajectories'))
-  expect(screen.queryByText('The file must be .avi')).not.toBeInTheDocument()
+  expect(screen.queryByText('The file must be .avi or .tif or .tiff')).not.toBeInTheDocument()
   expect(button).toBeEnabled()
 })

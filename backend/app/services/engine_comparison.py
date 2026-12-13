@@ -1,4 +1,4 @@
-"""Classic vs deep learning tracking on the same video, for the comparison"""
+"""Classic vs deep learning tracking on the same video, for the comparison of 38.4."""
 
 import time
 from collections.abc import Callable

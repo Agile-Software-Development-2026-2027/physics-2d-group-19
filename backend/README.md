@@ -230,7 +230,7 @@ Preview and tracking open the media with `open_frames` (36.1), so `.avi` videos 
   `BACKGROUND_SAMPLE_SIZE` frames, since an exact median needs every frame in RAM.
   `mean` is exact.
 
-## Tracking engines comparison (PHYSTUFF2D-, 38.4)
+## Tracking engines comparison (38.4)
 
 `scripts/compare_engines.py` runs the classic (Trackpy) and deep learning (U-Net + LAP)
 engines on the same video, with the same lab defaults, and writes `comparison.md`:

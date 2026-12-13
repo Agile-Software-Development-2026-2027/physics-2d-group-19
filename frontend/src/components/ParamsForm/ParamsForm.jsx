@@ -150,6 +150,7 @@ function cloneParams(data) {
 export function ParamsForm({
   onChange,
   onIlluminationChange,
+  hideIlluminationUpload = false,
   kindDataInput = 'video',
   disabled = false,
 }) {
@@ -279,31 +280,34 @@ export function ParamsForm({
       </div>
 
       {/* Illumination image upload */}
-      <div className="flex flex-col gap-1.5">
-        <label
-          htmlFor="illumination-file-input"
-          className="text-sm font-semibold text-text cursor-pointer"
-        >
-          Upload illumination file (*.tiff | *.tif)
-        </label>
-        <input
-          id="illumination-file-input"
-          type="file"
-          accept=".tif,.tiff"
-          disabled={disabled}
-          onChange={(e) => {
-            const file = e.target.files?.[0] ?? null
-            setIllumination(file)
-            onIlluminationChange?.(file)
-          }}
-          className="block w-full text-sm text-text-muted border border-border rounded-xl bg-bg cursor-pointer file:mr-4 file:py-2.5 file:px-4 file:rounded-l-xl file:border-0 file:text-sm file:font-semibold file:bg-alga-light file:text-alga hover:file:bg-alga/20 transition-all"
-        />
-        {illumination && !illuminationOk && (
-          <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
-            The illumination file must be .tif or .tiff
-          </p>
-        )}
-      </div>
+      {!hideIlluminationUpload && (
+        <div className="flex flex-col gap-1.5">
+          <label
+            htmlFor="illumination-file-input"
+            className="text-sm font-semibold text-text cursor-pointer"
+          >
+            Upload illumination file (*.tiff | *.tif)
+          </label>
+          <input
+            id="illumination-file-input"
+            type="file"
+            accept=".tif,.tiff"
+            disabled={disabled}
+            onChange={(e) => {
+              const file = e.target.files?.[0] ?? null
+              setIllumination(file)
+              onIlluminationChange?.(file)
+            }}
+            className="block w-full text-sm text-text-muted border border-border rounded-xl bg-bg cursor-pointer file:mr-4 file:py-2.5 file:px-4 file:rounded-l-xl file:border-0 file:text-sm file:font-semibold file:bg-alga-light file:text-alga hover:file:bg-alga/20 transition-all"
+          />
+          {illumination && !illuminationOk && (
+            <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
+              The illumination file must be .tif or .tiff
+            </p>
+          )}
+        </div>
+      )}
+
 
       {visibleGroups.includes('tracking') && values.tracking.engine && (
         <div className="flex flex-col gap-1.5">

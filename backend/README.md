@@ -193,6 +193,13 @@ integration, and zero is not yet usable end to end through the canonical file al
 For 20.3, use this directory when the job has no illumination attached. For 16.4, call the
 endpoint after saving the experiment and show the returned filename; the form is separate.
 
+## Illumination ring for the preview (PHYSTUFF2D-163, 35.2)
+
+`GET /api/experiments/{exp_id}/illumination/ring` returns, in pixels of the illumination
+image (same size as the frames, origin top left), the fitted ring (`center_x`, `center_y`,
+`radius`, `inner_radius`, `outer_radius`; `null` when `lin` = 1), `width`, `height` and
+`mask`, a transparent PNG data URL with the lit area in yellow. 404 / 422 on missing / bad image.
+
 ## Detection preview (PHYSTUFF2D-120, 10.1–10.2)
 
 `app.services.preview` shows the cells found on one frame, before the full tracking:
@@ -229,3 +236,23 @@ Preview and tracking open the media with `open_frames` (36.1), so `.avi` videos 
 - With `background_method="median"`, a TIF stack uses an even sample of
   `BACKGROUND_SAMPLE_SIZE` frames, since an exact median needs every frame in RAM.
   `mean` is exact.
+
+## Tracking engines comparison (38.4)
+
+`scripts/compare_engines.py` runs the classic (Trackpy) and deep learning (U-Net + LAP)
+engines on the same video, with the same lab defaults, and writes `comparison.md`:
+
+    python scripts/compare_engines.py <video> <out_dir> [--model-dir DIR] [--um-per-px X]
+
+Both engines write the same trajectory file (`frame,y,x,particle`), so the physical
+analysis downstream is unchanged. Agreement is the share of classic detections that the
+deep learning engine also finds within `MATCH_RADIUS_PX` (3 px) in the same frame.
+
+Results on experiment <N> (workstation, GPU <model>):
+
+| Engine | Time (s) | Frames | Cells per frame | Trajectories | Mean track length |
+|---|---|---|---|---|---|
+| classic | | | | | |
+| deep_learning | | | | | |
+
+Agreement: …

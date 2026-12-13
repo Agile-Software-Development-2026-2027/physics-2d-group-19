@@ -1,6 +1,7 @@
 """Tracking service: turns a video into cell trajectories, like the lab's tracking_algae.py."""
 
 from pathlib import Path
+from typing import Protocol
 
 import numpy as np
 import pims
@@ -22,6 +23,12 @@ from core.tracking_core import (
 VIDEO_UNREADABLE = UNREADABLE_MEDIA
 # Frames of a TIF stack located together: bounds the RAM to one block, not the whole stack.
 LOCATE_CHUNK_SIZE = 200
+
+
+class TrackingEngine(Protocol):
+    """Produce out_dir / f"{video_path.stem}.txt" with frame,y,x,particle columns."""
+
+    def run(self, video_path: Path, out_dir: Path, cfg: TrackingConfig) -> Path: ...
 
 
 def check_video(video_path: Path) -> tuple[int, float | None]:
@@ -65,37 +72,48 @@ def _locate_stack(path: Path, h5_path: Path, cfg: TrackingConfig) -> int:
     return n_frames
 
 
+class TrackpyTrackingEngine:
+    """Adapter for the existing Trackpy tracking process."""
+
+    def run(self, video_path: Path, out_dir: Path, cfg: TrackingConfig) -> Path:
+        """Returns out_dir / f"{video_path.stem}.txt"."""
+        out_dir.mkdir(parents=True, exist_ok=True)
+        out_base = out_dir / video_path.stem
+        h5_path = out_base.with_suffix(".h5")
+        # Every job starts from scratch: a stale store would mix old and new positions.
+        h5_path.unlink(missing_ok=True)
+
+        # Stops a broken file before allocating the whole video in RAM.
+        check_video(video_path)
+        if _is_stack(video_path):
+            n_frames = _locate_stack(video_path, h5_path, cfg)
+        else:
+            try:
+                frames, _fps, _duration = load_video_to_ram(video_path, cfg.channel)
+            except MemoryError:  # the video is fine, the machine is short of RAM
+                raise
+            except Exception as exc:  # a file that opens but is corrupted further on
+                raise ValueError(VIDEO_UNREADABLE) from exc
+            n_frames = frames.shape[0]
+            if cfg.background_subtraction:
+                frames = subtract_background(frames, cfg.background_method)
+
+            run_locate_to_h5(frames, h5_path, cfg)
+            del frames  # the whole video is in RAM
+
+        # Linking an empty store fails with an unclear StopIteration, so check before it.
+        with tp.PandasHDFStoreBig(str(h5_path)) as store:
+            if not store.frames:
+                raise ValueError("No cells found in the video")
+
+        run_link_in_h5(h5_path, cfg, nFrames=n_frames)
+        save_outputs(load_linked_df(h5_path), out_base, filter_stubs=cfg.filter_stubs)
+        return out_base.with_suffix(".txt")
+
+
+DEFAULT_TRACKING_ENGINE: TrackingEngine = TrackpyTrackingEngine()
+
+
 def run_tracking(video_path: Path, out_dir: Path, cfg: TrackingConfig) -> Path:
     """Returns out_dir / f"{video_path.stem}.txt"."""
-    out_dir.mkdir(parents=True, exist_ok=True)
-    out_base = out_dir / video_path.stem
-    h5_path = out_base.with_suffix(".h5")
-    # Every job starts from scratch: a stale store would mix old and new positions.
-    h5_path.unlink(missing_ok=True)
-
-    # Stops a broken file before allocating the whole video in RAM.
-    check_video(video_path)
-    if _is_stack(video_path):
-        n_frames = _locate_stack(video_path, h5_path, cfg)
-    else:
-        try:
-            frames, _fps, _duration = load_video_to_ram(video_path, cfg.channel)
-        except MemoryError:  # the video is fine, the machine is short of RAM
-            raise
-        except Exception as exc:  # a file that opens but is corrupted further on
-            raise ValueError(VIDEO_UNREADABLE) from exc
-        n_frames = frames.shape[0]
-        if cfg.background_subtraction:
-            frames = subtract_background(frames, cfg.background_method)
-
-        run_locate_to_h5(frames, h5_path, cfg)
-        del frames  # the whole video is in RAM
-
-    # Linking an empty store fails with an unclear StopIteration, so check before it.
-    with tp.PandasHDFStoreBig(str(h5_path)) as store:
-        if not store.frames:
-            raise ValueError("No cells found in the video")
-
-    run_link_in_h5(h5_path, cfg, nFrames=n_frames)
-    save_outputs(load_linked_df(h5_path), out_base, filter_stubs=cfg.filter_stubs)
-    return out_base.with_suffix(".txt")
+    return DEFAULT_TRACKING_ENGINE.run(video_path, out_dir, cfg)

@@ -33,7 +33,7 @@ export function Header({ children, backendStatus }) {
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 py-3 sm:px-6 sm:py-4 lg:py-6 flex flex-wrap lg:flex-nowrap items-center justify-between gap-y-2.5 relative">
-        {/* Titolo */}
+        {/* Title */}
         <div className="w-full text-center order-first pb-2 border-b border-border/50 lg:border-none lg:pb-0 lg:w-auto lg:order-none lg:absolute lg:left-1/2 lg:-translate-x-1/2">
           <h1 className="font-faster text-text leading-none">
             <span className="font-sponge text-black text-3xl sm:text-4xl lg:text-5xl">
@@ -45,7 +45,7 @@ export function Header({ children, backendStatus }) {
           </h1>
         </div>
 
-        {/* Angolo Sinistro: Stato Backend */}
+        {/* Left corner: backend status */}
         <div className="flex items-center gap-2 text-[11px] sm:text-xs font-medium text-text-muted bg-bg border border-border px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full shadow-2xs max-w-[170px] sm:max-w-none">
           <span
             className={`w-2 h-2 sm:w-2.5 sm:h-2.5 shrink-0 rounded-full transition-colors duration-300 ${
@@ -57,7 +57,7 @@ export function Header({ children, backendStatus }) {
           <span className="truncate">{children}</span>
         </div>
 
-        {/* Angolo Destro: Username, Settings e Logout */}
+        {/* Right corner: username, settings, and logout */}
         <div className="flex items-center gap-2 sm:gap-3 ml-auto lg:ml-0">
           {isLoggedIn && (
             <>
@@ -83,14 +83,14 @@ export function Header({ children, backendStatus }) {
         </div>
       </div>
 
-      {/* GOCCIA DI NAVIGAZIONE SOSPESA AL CENTRO SOTTO L'HEADER */}
+      {/* Suspended navigation pill centered below the header */}
       {isLoggedIn && (
         <nav
           aria-label="Main sections"
           className="absolute left-1/2 -translate-x-1/2 top-full -mt-px z-40"
         >
           <div className="relative bg-surface border-x border-b border-border rounded-b-[26px] px-2.5 pb-2 pt-1 shadow-md">
-            {/* Raccordo liquido sinistro */}
+            {/* Left curved connector */}
             <svg
               aria-hidden="true"
               viewBox="0 0 16 16"
@@ -98,7 +98,7 @@ export function Header({ children, backendStatus }) {
             >
               <path d="M0 0 H16 V16 C16 7.163 8.837 0 0 0 Z" />
             </svg>
-            {/* Raccordo liquido destro */}
+            {/* Right curved connector */}
             <svg
               aria-hidden="true"
               viewBox="0 0 16 16"
@@ -107,7 +107,7 @@ export function Header({ children, backendStatus }) {
               <path d="M16 0 H0 V16 C0 7.163 7.163 0 16 0 Z" />
             </svg>
 
-            {/* Selettore a pillola come in ProcessingPage */}
+            {/* Pill switcher matching ProcessingPage */}
             <div className="inline-flex items-center p-1 bg-bg border border-border rounded-full gap-1">
               {NAV_ITEMS.map(({ to, label, icon }) => (
                 <NavLink

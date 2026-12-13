@@ -18,6 +18,8 @@ from core.tracking_core import (
 CORE_MODULES = [
     "core.clamutils_exp",
     "core.tracking_core",
+    "core.unet_detect",
+    "core.link_lap",
     "core.clam_pipeline.analyze",
     "core.clam_pipeline.io",
     "core.analyses.common",

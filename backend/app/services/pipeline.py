@@ -5,11 +5,14 @@ import logging
 import threading
 from pathlib import Path
 
+from app.config import get_settings
 from app.schemas.params import ProcessingParams
 from app.services.analysis import run_analysis
+from app.services.frame_reader import SUPPORTED_MEDIA_EXTENSIONS
 from app.services.gif import make_gif
 from app.services.job_config import load_config
 from app.services.jobs_store import job_dir, read_status, write_status
+from app.services.neural_tracking import run_neural_tracking
 from app.services.params_mapping import to_core
 from app.services.plots import generate_plots
 from app.services.results import save_csv, save_legacy_txt
@@ -80,11 +83,22 @@ def _read_gif_options(base_dir: Path, settings_txt: Path, exp_id: int) -> dict |
     }
 
 
+def _load_job_um_per_px(data_dir: Path, job_id: str) -> float | None:
+    try:
+        config = load_config(data_dir, job_id)
+    except (KeyError, ValueError):
+        return None
+    pix = (config.get("experiment") or {}).get("pix_arr")
+    return float(pix) if pix and float(pix) > 0 else None
+
+
 def _resolve_video_path(data_dir: Path, job_id: str, input_dir: Path, exp_id: int) -> Path:
-    """Return the local input video if present, otherwise inputs.video_path from config.json."""
+    """Return the local input video or TIF stack if present, otherwise inputs.video_path."""
+    for suffix in SUPPORTED_MEDIA_EXTENSIONS:
+        local_video = input_dir / f"tAlgae{exp_id}{suffix}"
+        if local_video.exists():
+            return local_video
     local_video = input_dir / f"tAlgae{exp_id}.avi"
-    if local_video.exists():
-        return local_video
     try:
         config = load_config(data_dir, job_id)
     except (KeyError, ValueError):
@@ -115,7 +129,16 @@ def _run_job_unlocked(data_dir: Path, job_id: str) -> None:
         video_path = _resolve_video_path(data_dir, job_id, input_dir, exp_id)
         if video_path.exists():
             write_status(data_dir, job_id, "tracking")
-            traj_path = run_tracking(video_path, tracking_dir, tracking_cfg)
+            if params.tracking.engine == "deep_learning":
+                traj_path = run_neural_tracking(
+                    video_path,
+                    tracking_dir,
+                    tracking_cfg,
+                    um_per_px=_load_job_um_per_px(data_dir, job_id),
+                    model_dir=get_settings().unet_model_dir,
+                )
+            else:
+                traj_path = run_tracking(video_path, tracking_dir, tracking_cfg)
         else:
             traj_path = input_dir / f"tAlgae{exp_id}.txt"
 

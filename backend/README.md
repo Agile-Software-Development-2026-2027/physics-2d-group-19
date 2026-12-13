@@ -77,6 +77,15 @@ ruff check . && ruff format .   # lint and format
 The frontend dev server (`frontend/`, port 5173) proxies `/api` to this backend on port 8000.
 How to write tests and the team rules are in [`TESTING.md`](../TESTING.md).
 
+## Built frontend launcher
+
+For the launcher, first build the frontend from `frontend/` with `npm run build`.
+Then run `python launch.py` from `backend/`. The backend serves the built interface and API
+on `http://127.0.0.1:8000` and opens that address in the default browser. If the app is
+already running, the launcher reuses it instead of starting another server. Stopping the
+launcher process also stops its backend; closing a browser tab alone does not reliably stop
+a server when using an arbitrary default browser.
+
 ## Users
 
 Create the first user from `backend/` (the password is asked twice and never shown):
@@ -184,6 +193,13 @@ integration, and zero is not yet usable end to end through the canonical file al
 For 20.3, use this directory when the job has no illumination attached. For 16.4, call the
 endpoint after saving the experiment and show the returned filename; the form is separate.
 
+## Illumination ring for the preview (PHYSTUFF2D-163, 35.2)
+
+`GET /api/experiments/{exp_id}/illumination/ring` returns, in pixels of the illumination
+image (same size as the frames, origin top left), the fitted ring (`center_x`, `center_y`,
+`radius`, `inner_radius`, `outer_radius`; `null` when `lin` = 1), `width`, `height` and
+`mask`, a transparent PNG data URL with the lit area in yellow. 404 / 422 on missing / bad image.
+
 ## Detection preview (PHYSTUFF2D-120, 10.1–10.2)
 
 `app.services.preview` shows the cells found on one frame, before the full tracking:
@@ -206,3 +222,37 @@ Raw frames for the preview (35.1), without loading the whole video:
 - `GET /api/videos/{video_id}/frames` returns `{"frame_count": N}`.
 - `GET /api/videos/{video_id}/frames/{frame}` returns the frame as `image/png`;
   404 if the video does not exist, 422 if the frame is outside the video.
+
+## TIF stacks in preview and tracking (PHYSTUFF2D-179, 36.2)
+
+Preview and tracking open the media with `open_frames` (36.1), so `.avi` videos and
+`.tif`/`.tiff` stacks (one multi-page file or a folder) work alike:
+
+- The preview reads only the frames it needs, one at a time.
+- `check_video` returns `(frames, fps)`; `fps` is `None` for a TIF stack.
+- `run_tracking` keeps the lab path for `.avi` (whole video in RAM, same results as before).
+  A TIF stack is never loaded whole: the background is computed one frame at a time and
+  the cells are located in blocks of `LOCATE_CHUNK_SIZE` frames.
+- With `background_method="median"`, a TIF stack uses an even sample of
+  `BACKGROUND_SAMPLE_SIZE` frames, since an exact median needs every frame in RAM.
+  `mean` is exact.
+
+## Tracking engines comparison (38.4)
+
+`scripts/compare_engines.py` runs the classic (Trackpy) and deep learning (U-Net + LAP)
+engines on the same video, with the same lab defaults, and writes `comparison.md`:
+
+    python scripts/compare_engines.py <video> <out_dir> [--model-dir DIR] [--um-per-px X]
+
+Both engines write the same trajectory file (`frame,y,x,particle`), so the physical
+analysis downstream is unchanged. Agreement is the share of classic detections that the
+deep learning engine also finds within `MATCH_RADIUS_PX` (3 px) in the same frame.
+
+Results on experiment <N> (workstation, GPU <model>):
+
+| Engine | Time (s) | Frames | Cells per frame | Trajectories | Mean track length |
+|---|---|---|---|---|---|
+| classic | | | | | |
+| deep_learning | | | | | |
+
+Agreement: …

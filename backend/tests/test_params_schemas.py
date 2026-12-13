@@ -21,7 +21,8 @@ NUMERIC_FIELDS = [
 
 
 def test_defaults_match_lab_resources():
-    assert ProcessingParams().model_dump() == {
+    # The engine is picked per job by the pipeline, it has no core counterpart.
+    assert ProcessingParams().model_dump(exclude={"tracking": {"engine"}}) == {
         "tracking": asdict(load_config_json(TRACKING_CONFIG_JSON)),
         "analysis": asdict(ANALYSIS_PARAMS),
         "filters": asdict(FILTER_PARAMS),
@@ -116,3 +117,14 @@ def test_json_schema_contract():
     assert tracking["background_method"]["enum"] == ["mean", "median"]
     assert "odd" in tracking["diameter"]["description"]
     assert {"type": "null"} in tracking["memory"]["anyOf"]
+
+
+def test_engine_defaults_to_classic():
+    assert TrackingParams().engine == "classic"
+    assert TrackingParams(engine="deep_learning").engine == "deep_learning"
+
+
+def test_unknown_engine_is_rejected():
+    with pytest.raises(ValidationError) as exc:
+        TrackingParams(engine="other")
+    assert exc.value.errors()[0]["loc"] == ("engine",)

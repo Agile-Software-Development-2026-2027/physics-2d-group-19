@@ -140,6 +140,21 @@ export async function getVideoPreview(
   return apiFetch(`/videos/${id}/preview?${query}`)
 }
 
+// GET /api/videos/{id}/frames -> get_frame_count: {frame_count}
+export async function getFrameCount(videoId) {
+  return apiFetch(`/videos/${videoId}/frames`)
+}
+
+// GET /api/videos/{id}/frames/{n} -> single frame as PNG, with the auth token
+export async function getRawFrameUrl(videoId, frame) {
+  const res = await apiFetchRaw(`/videos/${videoId}/frames/${frame}`)
+  return URL.createObjectURL(await res.blob())
+}
+
+export async function getIlluminationRing(expId) {
+   return await apiFetch(`/experiments/${expId}/illumination/ring`)
+}
+
 export async function getDefaultParams() {
   return await apiFetch(`/params/defaults`)
 }
@@ -345,6 +360,18 @@ export async function updateSetup(id, payload) {
 export async function deleteSetup(id) {
   return await apiFetchRaw(`/setups/${id}`, {
     method: 'DELETE',
+  })
+}
+
+export async function getStoragePaths() {
+  return await apiFetch('/experiments/paths')
+}
+
+export async function updateStoragePaths(experimentsDir) {
+  return await apiFetch('/experiments/paths', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ experiments_dir: experimentsDir }),
   })
 }
 

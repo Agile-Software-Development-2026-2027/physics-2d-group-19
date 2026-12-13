@@ -210,3 +210,57 @@ def test_run_job_uses_external_video_path_from_config(tmp_path, monkeypatch):
     assert read_status(tmp_path, job_id)["status"] == "done"
     assert seen_video_paths == [external_video]
     assert not (base / "input" / "tAlgae49.avi").exists()
+
+
+def test_deep_learning_engine_dispatches_to_neural_tracking(tmp_path, monkeypatch):
+    job_id = create_job(tmp_path, 49)
+    base = job_dir(tmp_path, job_id)
+    (base / "input" / "tAlgae49.avi").write_bytes(b"fake-avi")
+    params = ProcessingParams(tracking={"engine": "deep_learning"})
+    (base / "parameters" / "config.json").write_text(
+        json.dumps({"version": 1, "experiment": {"pix_arr": 2.268}, "params": params.model_dump()})
+    )
+    called = {}
+
+    def fake_neural(video_path, tracking_dir, cfg, **kw):
+        called.update(video_path=video_path, um_per_px=kw.get("um_per_px"))
+        return tracking_dir / "tAlgae49.txt"
+
+    def fail(*args):
+        raise AssertionError("Trackpy must not run for the deep learning engine")
+
+    monkeypatch.setattr("app.services.pipeline.run_tracking", fail)
+    monkeypatch.setattr("app.services.pipeline.run_neural_tracking", fake_neural)
+    monkeypatch.setattr("app.services.pipeline.run_analysis", lambda *a: "outputs")
+    monkeypatch.setattr("app.services.pipeline.save_legacy_txt", lambda *a: [])
+    monkeypatch.setattr("app.services.pipeline.save_csv", lambda *a: [])
+    monkeypatch.setattr("app.services.pipeline.generate_plots", lambda *a, **kw: {})
+
+    run_job(tmp_path, job_id)
+
+    assert read_status(tmp_path, job_id)["status"] == "done"
+    assert called["um_per_px"] == 2.268
+
+
+def test_run_job_tracks_a_local_tif_stack(tmp_path, monkeypatch):
+    job_id = create_job(tmp_path, 49)
+    base = job_dir(tmp_path, job_id)
+    stack = base / "input" / "tAlgae49.tif"
+    stack.write_bytes(b"fake-tif")
+
+    seen_video_paths = []
+
+    def fake_tracking(video_path, tracking_dir, cfg):
+        seen_video_paths.append(video_path)
+        return tracking_dir / "tAlgae49.txt"
+
+    monkeypatch.setattr("app.services.pipeline.run_tracking", fake_tracking)
+    monkeypatch.setattr("app.services.pipeline.run_analysis", lambda *a: "outputs")
+    monkeypatch.setattr("app.services.pipeline.save_legacy_txt", lambda *a: [])
+    monkeypatch.setattr("app.services.pipeline.save_csv", lambda *a: [])
+    monkeypatch.setattr("app.services.pipeline.generate_plots", lambda *a, **kw: {})
+
+    run_job(tmp_path, job_id)
+
+    assert read_status(tmp_path, job_id)["status"] == "done"
+    assert seen_video_paths == [stack]

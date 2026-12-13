@@ -35,6 +35,7 @@ def test_get_defaults_with_token_returns_lab_defaults(client, auth_headers):
     assert "limits" in data
 
     # Default values checks
+    assert data["tracking"]["engine"] == "classic"
     assert data["tracking"]["diameter"] == 5
     assert data["tracking"]["minmass"] == 180
     assert data["tracking"]["background_method"] == "mean"
@@ -45,6 +46,7 @@ def test_get_defaults_with_token_returns_lab_defaults(client, auth_headers):
     # Limits checks
     limits = data["limits"]
     assert limits["tracking"]["diameter"]["minimum"] == 3
+    assert limits["tracking"]["engine"]["enum"] == ["classic", "deep_learning"]
     assert limits["tracking"]["memory"]["minimum"] == 0  # Extracted from anyOf
     assert "description" in limits["tracking"]["diameter"]
     assert limits["analysis"]["dt"]["exclusiveMinimum"] == 0

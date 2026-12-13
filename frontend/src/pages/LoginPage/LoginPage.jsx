@@ -12,13 +12,13 @@ export function LoginPage() {
   const sessionExpired = searchParams.get('expired') === '1'
 
   async function handleSubmit(event) {
-    // Evita il ricaricamento della pagina
+    // Prevent default form submission reload
     event.preventDefault()
     setError('')
     setSending(true)
 
     try {
-      // login() salva anche il token
+      // login() also stores the auth token
       await login(username, password)
       navigate('/processing')
     } catch {

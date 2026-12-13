@@ -10,7 +10,7 @@ describe('LogoutButton', () => {
     sessionStorage.clear()
   })
 
-  it('cancella il token e porta al login', async () => {
+  it('clears the token and redirects to login', async () => {
     setToken('abc')
     const user = userEvent.setup()
 

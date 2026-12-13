@@ -7,7 +7,7 @@ export function ProcessingPage({ pollMs = 2000 }) {
 
   return (
     <div className="p-6 max-w-5xl mx-auto my-6 space-y-6">
-      {/* 1. SELETTORE MACCHINA */}
+      {/* 1. MICROSCOPE SELECTOR */}
       <fieldset className="space-y-1.5">
         <legend className="text-sm font-semibold text-text">
           Select the microscope used
@@ -35,9 +35,9 @@ export function ProcessingPage({ pollMs = 2000 }) {
         </div>
       </fieldset>
 
-      {/* CARD FORM ELABORAZIONE */}
+      {/* PROCESSING FORM CARD */}
       <div className="p-6 md:p-8 bg-surface border border-border rounded-2xl shadow-sm text-left space-y-6">
-        {/* 2. SELETTORE TIPO INPUT ANALISI */}
+        {/* 2. INPUT DATA TYPE SELECTOR */}
         <fieldset className="space-y-1.5">
           <legend className="text-sm font-semibold text-text">
             What do you want to analyse?
@@ -79,7 +79,7 @@ export function ProcessingPage({ pollMs = 2000 }) {
           </div>
         </fieldset>
 
-        {/* 3. CAMPO UNICO EXPERIMENT ID(S) */}
+        {/* 3. UNIFIED EXPERIMENT ID(S) INPUT */}
         <div className="space-y-3">
           <div className="flex justify-between items-center">
             <label
@@ -119,7 +119,7 @@ export function ProcessingPage({ pollMs = 2000 }) {
             )
           )}
 
-          {/* FEEDBACK FILE TROVATI AUTOMATICAMENTE (1 ESPERIMENTO) */}
+          {/* AUTO-DISCOVERED FILES FEEDBACK (SINGLE EXPERIMENT) */}
           {model.isSingle && !model.checking && model.singleRow && (() => {
             const missingFiles = []
             if (model.singleRow.registered) {
@@ -160,7 +160,7 @@ export function ProcessingPage({ pollMs = 2000 }) {
             )
           })()}
 
-          {/* TABELLA STATO (PIÙ ESPERIMENTI) */}
+          {/* STATUS TABLE (MULTIPLE EXPERIMENTS) */}
           {model.isMultiple && model.precheckRows && (
             <div className="overflow-x-auto border border-border rounded-xl">
               <table className="w-full text-sm text-left">
@@ -207,7 +207,7 @@ export function ProcessingPage({ pollMs = 2000 }) {
           )}
         </div>
 
-        {/* 4. FILE CARICATI (SOLO SE MANCANTI SU DISCO) E PARAMETRI */}
+        {/* 4. MANUAL FILE UPLOADS (ONLY IF MISSING ON DISK) AND PARAMETERS */}
         <div className="pt-2">
           {model.isSingle && !model.serverMainFile && (
             <div className="mb-8 pb-7 border-b border-border">
@@ -251,7 +251,7 @@ export function ProcessingPage({ pollMs = 2000 }) {
               />
             )}
 
-            {/* SEZIONE PARAMETRI DINAMICI (US-19) */}
+            {/* DYNAMIC PARAMETERS SECTION (US-19) */}
             <ParamsForm
               kindDataInput={model.kindDataInput}
               onChange={model.handleParamsChange}
@@ -260,7 +260,7 @@ export function ProcessingPage({ pollMs = 2000 }) {
               disabled={model.running}
             />
 
-            {/* GIF delle traiettorie (US-24) */}
+            {/* Trajectory GIF (US-24) */}
             <label className="flex items-center gap-2 text-sm font-semibold text-text cursor-pointer">
               <input
                 type="checkbox"
@@ -274,7 +274,7 @@ export function ProcessingPage({ pollMs = 2000 }) {
               </span>
             </label>
 
-            {/* Pulsante Avvia */}
+            {/* Start button */}
             <div className="pt-4">
               <button
                 type="button"
@@ -291,7 +291,7 @@ export function ProcessingPage({ pollMs = 2000 }) {
               </button>
             </div>
 
-            {/* Fasi e Errori */}
+            {/* Phases and errors */}
             {model.running && (
               <div className="flex items-center gap-3 p-4 rounded-xl bg-alga-light/50 border border-alga/20 text-alga font-medium text-sm animate-pulse">
                 <span className="w-2.5 h-2.5 rounded-full bg-alga animate-ping" />

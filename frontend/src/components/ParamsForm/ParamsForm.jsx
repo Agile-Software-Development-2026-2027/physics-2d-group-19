@@ -148,11 +148,11 @@ function cloneParams(data) {
 }
 
 export function ParamsForm({
-  onChange,
-  onIlluminationChange,
-  hideIlluminationUpload = false,
-  kindDataInput = 'video',
-  disabled = false,
+                             kindDataInput,
+                             onChange,
+                             onIlluminationChange,
+                             hideIlluminationUpload = false,
+                             disabled = false
 }) {
   const [defaults, setDefaults] = useState(null)
   const [limits, setLimits] = useState({})

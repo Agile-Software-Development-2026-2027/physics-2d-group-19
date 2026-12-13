@@ -129,25 +129,35 @@ export function uploadVideo(fileVideo, onProgress) {
   })
 }
 
+// Build the base preview path from { videoId }, { expId }, or a plain videoId string
+function previewBase(source) {
+  if (source && typeof source === 'object') {
+    if (source.videoId) return `/videos/${source.videoId}`
+    if (source.expId != null) return `/experiments/${source.expId}`
+  }
+  return `/videos/${source}`
+}
+
+// GET /api/{videos|experiments}/{id}/preview -> {frame, cell_count, image}
 export async function getVideoPreview(
-  id,
+  source,
   { frame = 0, diameter, minmass, background_method } = {},
 ) {
   const query = new URLSearchParams({ frame })
   if (diameter !== undefined) query.set('diameter', diameter)
   if (minmass !== undefined) query.set('minmass', minmass)
   if (background_method) query.set('background_method', background_method)
-  return apiFetch(`/videos/${id}/preview?${query}`)
+  return apiFetch(`${previewBase(source)}/preview?${query}`)
 }
 
-// GET /api/videos/{id}/frames -> get_frame_count: {frame_count}
-export async function getFrameCount(videoId) {
-  return apiFetch(`/videos/${videoId}/frames`)
+// GET /api/{videos|experiments}/{id}/frames -> {frame_count}
+export async function getFrameCount(source) {
+  return apiFetch(`${previewBase(source)}/frames`)
 }
 
-// GET /api/videos/{id}/frames/{n} -> single frame as PNG, with the auth token
-export async function getRawFrameUrl(videoId, frame) {
-  const res = await apiFetchRaw(`/videos/${videoId}/frames/${frame}`)
+// GET /api/{videos|experiments}/{id}/frames/{n} -> single frame as PNG, with the auth token
+export async function getRawFrameUrl(source, frame) {
+  const res = await apiFetchRaw(`${previewBase(source)}/frames/${frame}`)
   return URL.createObjectURL(await res.blob())
 }
 

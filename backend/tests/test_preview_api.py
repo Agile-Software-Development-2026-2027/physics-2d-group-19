@@ -1,13 +1,16 @@
 import base64
 import io
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
 
+from app.api import preview as preview_api
 from app.config import get_settings
 from app.security import create_access_token
 from app.services import preview as preview_service
+from app.services.file_resolver import ResolvedFiles
 from app.services.uploads import save_upload
 
 
@@ -154,3 +157,80 @@ def test_raw_frame_outside_video(client, headers, video_id, monkeypatch):
 
     assert response.status_code == 422
     assert response.json()["detail"] == "Frame 999 is outside the video (0-28)"
+
+
+# Experiment-resolved preview API tests
+
+
+# Stub resolve_files to return a fake video path for experiment 49
+@pytest.fixture
+def resolved_exp49(monkeypatch):
+    resolved = ResolvedFiles(video=Path("tAlgae49.avi"), trajectories=None, illumination=None)
+    monkeypatch.setattr(preview_api, "resolve_files", lambda *a: resolved)
+    return resolved
+
+
+def test_experiment_frame_count(client, headers, resolved_exp49, fake_frames):
+    # Returns the total frame count for a resolved experiment video
+    response = client.get("/api/experiments/49/frames", headers=headers)
+
+    assert response.status_code == 200
+    assert response.json() == {"frame_count": 29}
+
+
+def test_experiment_raw_frame_is_a_png(client, headers, resolved_exp49, fake_frames):
+    # Returns the requested raw frame as image/png
+    response = client.get("/api/experiments/49/frames/3", headers=headers)
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/png"
+    assert response.content == b"png"
+    assert fake_frames["frame"] == 3
+
+
+def test_experiment_preview_returns_frame_count_and_image(
+    client, headers, resolved_exp49, fake_service
+):
+    # Runs detection preview with query parameters on the experiment's resolved video
+    response = client.get(
+        "/api/experiments/49/preview?frame=5&diameter=7&minmass=100&background_method=median",
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "frame": 5,
+        "cell_count": 3,
+        "image": "data:image/png;base64," + base64.b64encode(b"png").decode(),
+    }
+    assert fake_service["frame"] == 5
+    assert fake_service["params"].diameter == 7
+
+
+@pytest.mark.parametrize("path", ["frames", "frames/0", "preview"])
+def test_experiment_preview_unknown_experiment(client, headers, path):
+    # Unknown experiment IDs return 404
+    response = client.get(f"/api/experiments/999999/{path}", headers=headers)
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Experiment not found"
+
+
+@pytest.mark.parametrize("path", ["frames", "frames/0", "preview"])
+def test_experiment_preview_missing_video(client, headers, monkeypatch, path):
+    # Registered experiment without a resolved video returns 404
+    empty = ResolvedFiles(video=None, trajectories=None, illumination=None)
+    monkeypatch.setattr(preview_api, "resolve_files", lambda *a: empty)
+
+    response = client.get(f"/api/experiments/49/{path}", headers=headers)
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Video of experiment 49 not found"
+
+
+@pytest.mark.parametrize("path", ["frames", "frames/0", "preview"])
+def test_experiment_preview_without_token(client, resolved_exp49, path):
+    # All experiment preview endpoints require authentication
+    response = client.get(f"/api/experiments/49/{path}")
+
+    assert response.status_code == 401

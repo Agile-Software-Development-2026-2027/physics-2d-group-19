@@ -7,6 +7,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, File, HTTPException, Response, UploadFile
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 
 from app.config import get_settings
 from app.schemas.experiment import (
@@ -23,6 +24,7 @@ from app.services.experiments_store import (
     save_experiment,
     save_experiments,
 )
+from app.services.paths_store import load_experiments_dir, save_experiments_dir
 from app.services.settings_io import BadSettingsLine, export_settings, import_settings
 from app.services.uploads import save_upload, upload_path
 
@@ -64,6 +66,27 @@ def import_experiments(
         return import_settings(data_dir, text)
     except BadSettingsLine as exc:
         raise HTTPException(422, str(exc)) from None
+
+
+class StoragePathsPayload(BaseModel):
+    experiments_dir: str | None = None
+
+
+@router.get("/paths", response_model=StoragePathsPayload)
+def get_storage_paths() -> StoragePathsPayload:
+    settings = get_settings()
+    current = load_experiments_dir(settings.data_dir)
+    return StoragePathsPayload(experiments_dir=str(current) if current else None)
+
+
+@router.put("/paths", response_model=StoragePathsPayload)
+def update_storage_paths(body: StoragePathsPayload) -> StoragePathsPayload:
+    settings = get_settings()
+    try:
+        saved = save_experiments_dir(settings.data_dir, body.experiments_dir)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return StoragePathsPayload(experiments_dir=str(saved) if saved else None)
 
 
 @router.get("/{exp_id}")

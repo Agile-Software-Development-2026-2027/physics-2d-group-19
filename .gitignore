@@ -17,3 +17,5 @@ docs/
 coverage.xml
 pytest-report.xml
 backend/data/
+backend/models/*
+!backend/models/README.md

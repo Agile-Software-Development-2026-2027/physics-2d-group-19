@@ -1,0 +1,16 @@
+# U-Net detection (tracking_from_video/src/unet_detect.py, annotation/train_unet.py): PyTorch + deeplay.
+# Install AFTER requirements.txt, inside the same virtual environment:
+#     pip install -r requirements-unet.txt
+# These are the versions of the environment the pipeline was validated with (2026-11): Python 3.12,
+# PyTorch built for CUDA 13.0, which needs an NVIDIA driver >= 580 (check with `nvidia-smi`).
+# For another driver or GPU, change the CUDA tag in both the index URL and the torch version
+# (see https://pytorch.org/get-started/locally/), e.g. cu128 for drivers >= 570.
+# About 5 GB, most of it the CUDA libraries.
+--extra-index-url https://download.pytorch.org/whl/cu130
+torch==2.12.1+cu130
+torchvision==0.27.1
+deeplay==0.1.4
+lightning==2.6.6
+torchmetrics==1.9.0
+kornia==0.9.0
+torch-geometric==2.8.1

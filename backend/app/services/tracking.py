@@ -2,9 +2,12 @@
 
 from pathlib import Path
 
+import numpy as np
 import pims
 import trackpy as tp
 
+from app.services.frame_reader import UNREADABLE_MEDIA, FrameReader, open_frames
+from app.services.preview import BACKGROUND_SAMPLE_SIZE
 from core.tracking_core import (
     TrackingConfig,
     load_linked_df,
@@ -16,25 +19,50 @@ from core.tracking_core import (
 )
 
 # Shown to the operator, in the job status and by the upload endpoint (17.1).
-VIDEO_UNREADABLE = "Cannot read the video"
+VIDEO_UNREADABLE = UNREADABLE_MEDIA
+# Frames of a TIF stack located together: bounds the RAM to one block, not the whole stack.
+LOCATE_CHUNK_SIZE = 200
 
 
-def check_video(video_path: Path) -> tuple[int, float]:
-    """Returns (frames, fps) without loading the video; ValueError if it can't be read.
+def check_video(video_path: Path) -> tuple[int, float | None]:
+    """Returns (frames, fps) without loading the media; ValueError if it can't be read.
 
-    Opens the file like load_video_to_ram and counts the frames with the same
-    formula, so the number matches the frames the tracking will process.
+    The frame count matches the frames the tracking will process. fps is None for TIF stacks.
     """
-    try:
-        video = pims.Video(str(video_path))  # reads the metadata, not the frames
-        fps = float(video.frame_rate)
-        n_frames = int(fps * float(video.duration) - 1)
-        video[0]  # decodes only the first frame
-    except Exception as exc:
-        raise ValueError(VIDEO_UNREADABLE) from exc
-    if n_frames <= 0 or fps <= 0:
-        raise ValueError(VIDEO_UNREADABLE)
-    return n_frames, fps
+    with open_frames(video_path) as reader:
+        return len(reader), reader.fps
+
+
+def _is_stack(path: Path) -> bool:
+    return path.is_dir() or path.suffix.lower() in (".tif", ".tiff")
+
+
+def _stack_background(reader: FrameReader, method: str) -> np.ndarray:
+    """Background of a TIF stack, reading one frame at a time."""
+    if method == "mean":
+        total = np.zeros(reader[0].shape, dtype=np.float64)
+        for frame in reader:
+            total += frame
+        return (total / len(reader)).astype(np.float32)
+    if method == "median":
+        # An exact median needs every frame in RAM: use an even sample, as the preview does.
+        n = len(reader)
+        sample = np.unique(np.linspace(0, n - 1, num=min(BACKGROUND_SAMPLE_SIZE, n), dtype=int))
+        return np.median(np.stack([reader[i] for i in sample]), axis=0)
+    raise ValueError("background method must be 'mean' or 'median'")
+
+
+def _locate_stack(path: Path, h5_path: Path, cfg: TrackingConfig) -> int:
+    """Locates the cells of a TIF stack block by block; returns the number of frames."""
+    with open_frames(path, channel=cfg.channel) as reader:
+        n_frames = len(reader)
+        bg = _stack_background(reader, cfg.background_method) if cfg.background_subtraction else 0
+        for start in range(0, n_frames, LOCATE_CHUNK_SIZE):
+            stop = min(start + LOCATE_CHUNK_SIZE, n_frames)
+            # frame_no keeps trackpy's frame numbers right across the blocks.
+            block = [pims.Frame(reader[i] - bg, frame_no=i) for i in range(start, stop)]
+            run_locate_to_h5(block, h5_path, cfg)
+    return n_frames
 
 
 def run_tracking(video_path: Path, out_dir: Path, cfg: TrackingConfig) -> Path:
@@ -47,18 +75,21 @@ def run_tracking(video_path: Path, out_dir: Path, cfg: TrackingConfig) -> Path:
 
     # Stops a broken file before allocating the whole video in RAM.
     check_video(video_path)
-    try:
-        frames, _fps, _duration = load_video_to_ram(video_path, cfg.channel)
-    except MemoryError:  # the video is fine, the machine is short of RAM
-        raise
-    except Exception as exc:  # a file that opens but is corrupted further on
-        raise ValueError(VIDEO_UNREADABLE) from exc
-    n_frames = frames.shape[0]
-    if cfg.background_subtraction:
-        frames = subtract_background(frames, cfg.background_method)
+    if _is_stack(video_path):
+        n_frames = _locate_stack(video_path, h5_path, cfg)
+    else:
+        try:
+            frames, _fps, _duration = load_video_to_ram(video_path, cfg.channel)
+        except MemoryError:  # the video is fine, the machine is short of RAM
+            raise
+        except Exception as exc:  # a file that opens but is corrupted further on
+            raise ValueError(VIDEO_UNREADABLE) from exc
+        n_frames = frames.shape[0]
+        if cfg.background_subtraction:
+            frames = subtract_background(frames, cfg.background_method)
 
-    run_locate_to_h5(frames, h5_path, cfg)
-    del frames  # the whole video is in RAM
+        run_locate_to_h5(frames, h5_path, cfg)
+        del frames  # the whole video is in RAM
 
     # Linking an empty store fails with an unclear StopIteration, so check before it.
     with tp.PandasHDFStoreBig(str(h5_path)) as store:

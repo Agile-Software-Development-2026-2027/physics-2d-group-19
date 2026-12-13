@@ -212,19 +212,31 @@ def test_run_job_uses_external_video_path_from_config(tmp_path, monkeypatch):
     assert not (base / "input" / "tAlgae49.avi").exists()
 
 
-def test_deep_learning_engine_is_rejected_until_available(tmp_path, monkeypatch):
+def test_deep_learning_engine_dispatches_to_neural_tracking(tmp_path, monkeypatch):
     job_id = create_job(tmp_path, 49)
-    (job_dir(tmp_path, job_id) / "input" / "tAlgae49.avi").write_bytes(b"fake-avi")
+    base = job_dir(tmp_path, job_id)
+    (base / "input" / "tAlgae49.avi").write_bytes(b"fake-avi")
     params = ProcessingParams(tracking={"engine": "deep_learning"})
-    monkeypatch.setattr("app.services.pipeline._load_job_params", lambda *a: params)
+    (base / "parameters" / "config.json").write_text(
+        json.dumps({"version": 1, "experiment": {"pix_arr": 2.268}, "params": params.model_dump()})
+    )
+    called = {}
+
+    def fake_neural(video_path, tracking_dir, cfg, **kw):
+        called.update(video_path=video_path, um_per_px=kw.get("um_per_px"))
+        return tracking_dir / "tAlgae49.txt"
 
     def fail(*args):
         raise AssertionError("Trackpy must not run for the deep learning engine")
 
     monkeypatch.setattr("app.services.pipeline.run_tracking", fail)
+    monkeypatch.setattr("app.services.pipeline.run_neural_tracking", fake_neural)
+    monkeypatch.setattr("app.services.pipeline.run_analysis", lambda *a: "outputs")
+    monkeypatch.setattr("app.services.pipeline.save_legacy_txt", lambda *a: [])
+    monkeypatch.setattr("app.services.pipeline.save_csv", lambda *a: [])
+    monkeypatch.setattr("app.services.pipeline.generate_plots", lambda *a, **kw: {})
 
     run_job(tmp_path, job_id)
 
-    status = read_status(tmp_path, job_id)
-    assert status["status"] == "error"
-    assert status["error"] == pipeline.DEEP_LEARNING_UNAVAILABLE
+    assert read_status(tmp_path, job_id)["status"] == "done"
+    assert called["um_per_px"] == 2.268

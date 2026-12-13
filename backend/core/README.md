@@ -20,6 +20,8 @@ The physical equations and algorithms remain frozen and identical to the laborat
 | `analyses/common.py` | `analyses/common.py` | Shared plotting constants, styles, and binning helpers |
 | `analyses/load_results.py` | `analyses/load_results.py` | Dataframe loaders for computed experiment outputs |
 | `analyses/plot_*.py` | `analyses/plot_*.py` | Domain-specific plot generators (theta, omega, flux, etc.) |
+| `unet_detect.py` | `tracking_from_video/src/unet_detect.py` | 2D U-Net cell detection (ScyPyna/moving-chlamydomonas_pub v0.2.0, a9598de) |
+| `link_lap.py` | `tracking_from_video/src/link_lap.py` | Two-pass Jaqaman LAP trajectory linker (ScyPyna/moving-chlamydomonas_pub v0.2.0, a9598de) |
 
 ### Intentionally excluded files
 

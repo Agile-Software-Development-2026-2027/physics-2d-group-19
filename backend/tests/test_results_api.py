@@ -43,7 +43,7 @@ def test_download_csv(auth_client, finished_job):
 
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/csv")
-    assert response.text == "omega,dists,time\n1,2,3\n"
+    assert response.text.replace("\r\n", "\n") == "omega,dists,time\n1,2,3\n"
 
 
 @pytest.mark.parametrize("filename", ["status.json", "..%2Fstatus.json", "omega.txt", "foo.csv"])

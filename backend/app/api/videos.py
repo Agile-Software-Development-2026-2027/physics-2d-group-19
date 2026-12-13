@@ -6,6 +6,7 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 
 from app.config import get_settings
 from app.schemas.videos import VideoUploadResponse
+from app.services.frame_reader import SUPPORTED_MEDIA_EXTENSIONS
 from app.services.tracking import VIDEO_UNREADABLE, check_video
 from app.services.uploads import UploadTooLarge, save_upload, upload_path
 
@@ -14,13 +15,13 @@ router = APIRouter(prefix="/videos", tags=["videos"])
 
 @router.post("", status_code=201)
 def upload_video(
-    file: Annotated[UploadFile, File(description="Experiment video (.avi)")],
+    file: Annotated[UploadFile, File(description="Experiment video (.avi) or TIF stack (.tif)")],
 ) -> VideoUploadResponse:
     """Store the video for the preview and the job; the file is never loaded in RAM."""
     settings = get_settings()
     filename = file.filename or ""
-    if Path(filename).suffix.lower() != ".avi":
-        raise HTTPException(422, "Only .avi files are supported")
+    if Path(filename).suffix.lower() not in SUPPORTED_MEDIA_EXTENSIONS:
+        raise HTTPException(422, "Only .avi, .tif and .tiff files are supported")
 
     try:
         video_id = save_upload(settings.data_dir, file.file, filename, settings.max_video_bytes)

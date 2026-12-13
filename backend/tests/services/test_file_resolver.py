@@ -85,6 +85,24 @@ def test_talgae_preferred_over_other_prefixes(lab, tmp_path):
     assert found.video == talgae.resolve()
 
 
+@pytest.mark.parametrize("name", ["tAlgae49.tif", "tAlgae49.tiff"])
+def test_tif_stack_video(lab, tmp_path, name):
+    stack = _touch(lab["videos"] / name)
+
+    found = resolve_files(get_settings(), tmp_path / "data", EXP_49)
+
+    assert found.video == stack.resolve()
+
+
+def test_avi_preferred_over_tif_stack(lab, tmp_path):
+    avi = _touch(lab["videos"] / "tAlgae49.avi")
+    _touch(lab["videos"] / "tAlgae49.tif")
+
+    found = resolve_files(get_settings(), tmp_path / "data", EXP_49)
+
+    assert found.video == avi.resolve()
+
+
 def test_folders_not_configured(tmp_path, monkeypatch):
     for name in ("APP_VIDEO_DIR", "APP_TRAJECTORIES_DIR", "APP_ILLUMINATION_DIR"):
         monkeypatch.delenv(name, raising=False)

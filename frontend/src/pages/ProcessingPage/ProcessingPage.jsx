@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom'
 import { PreviewViewer } from '../../components/PreviewViewer/PreviewViewer.jsx'
 import { ParamsForm } from '../../components/ParamsForm/ParamsForm.jsx'
 import { useProcessingPageModel } from './ProcessingPage.model'
@@ -80,160 +79,137 @@ export function ProcessingPage({ pollMs = 2000 }) {
           </div>
         </fieldset>
 
-        {/* 3. SINGLE / MULTIPLE + CAMPO ESPERIMENTO */}
-        <fieldset className="space-y-1.5">
-          <legend className="text-sm font-semibold text-text">
-            How many experiments?
-          </legend>
-          <div className="inline-flex p-1 bg-bg border border-border rounded-xl w-full">
-            {[
-              { id: 'single', label: 'Single' },
-              { id: 'multiple', label: 'Multiple' },
-            ].map(({ id, label }) => (
-              <label
-                key={id}
-                className={`flex-1 text-center py-2 px-4 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer ${
-                  model.mode === id
-                    ? 'bg-surface text-alga shadow-xs font-semibold border border-border/50'
-                    : 'text-text-muted hover:text-text'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="experimentMode"
-                  checked={model.mode === id}
-                  onChange={() => model.setMode(id)}
-                  className="sr-only"
-                />
-                {label}
-              </label>
-            ))}
+        {/* 3. CAMPO UNICO EXPERIMENT ID(S) */}
+        <div className="space-y-3">
+          <div className="flex justify-between items-center">
+            <label
+              htmlFor="experiment-ids-input"
+              className="text-sm font-semibold text-text"
+            >
+              Experiment ID(s)
+            </label>
           </div>
-        </fieldset>
 
-        {model.mode === 'single' ? (
-          <div className="relative space-y-2">
-            <div className="flex justify-between items-center">
-              <label
-                htmlFor="experiment-input"
-                className="text-sm font-semibold text-text"
-              >
-                Experiment number
-              </label>
-              <Link
-                to="/experiment"
-                className="text-xs font-semibold text-alga hover:underline flex items-center gap-1"
-              >
-                Manage experiments →
-              </Link>
-            </div>
-
+          <div className="flex gap-2">
             <input
-              id="experiment-input"
+              id="experiment-ids-input"
               type="text"
-              placeholder="E.g. 49"
-              value={model.experiment}
-              onChange={(e) => model.setExperiment(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl border border-border bg-bg text-text font-normal focus:outline-none focus:ring-2 focus:ring-alga/50 focus:border-alga transition-all"
+              placeholder="E.g. 49 or 49, 51-55, 60"
+              value={model.idsInput}
+              onChange={(e) => model.handleIdsChange(e.target.value)}
+              className="flex-1 px-4 py-2.5 rounded-xl border border-border bg-bg text-text font-normal focus:outline-none focus:ring-2 focus:ring-alga/50 focus:border-alga transition-all"
             />
+            <button
+              type="button"
+              onClick={model.check}
+              disabled={!model.canCheck}
+              className="px-5 py-2.5 rounded-xl font-semibold text-white bg-alga hover:bg-alga-hover shadow-xs transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            >
+              {model.checking ? 'Checking…' : 'Check'}
+            </button>
           </div>
-        ) : (
-          <div className="space-y-3">
-            <div className="flex justify-between items-center">
-              <label
-                htmlFor="experiment-ids-input"
-                className="text-sm font-semibold text-text"
-              >
-                Experiment numbers
-              </label>
-              <Link
-                to="/experiment"
-                className="text-xs font-semibold text-alga hover:underline flex items-center gap-1"
-              >
-                Manage experiments →
-              </Link>
-            </div>
 
-            <div className="flex gap-2">
-              <input
-                id="experiment-ids-input"
-                type="text"
-                placeholder="E.g. 49, 51-55, 60"
-                value={model.idsInput}
-                onChange={(e) => model.handleIdsChange(e.target.value)}
-                className="flex-1 px-4 py-2.5 rounded-xl border border-border bg-bg text-text font-normal focus:outline-none focus:ring-2 focus:ring-alga/50 focus:border-alga transition-all"
-              />
-              <button
-                type="button"
-                onClick={model.check}
-                disabled={!model.canCheck}
-                className="px-5 py-2.5 rounded-xl font-semibold text-white bg-alga hover:bg-alga-hover shadow-xs transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-              >
-                {model.checking ? 'Checking…' : 'Check'}
-              </button>
-            </div>
+          {model.idsError ? (
+            <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
+              {model.idsError}
+            </p>
+          ) : (
+            model.summary && (
+              <p className="text-xs text-text-muted">{model.summary}</p>
+            )
+          )}
 
-            {model.idsError ? (
-              <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
-                {model.idsError}
-              </p>
-            ) : (
-              model.summary && (
-                <p className="text-xs text-text-muted">{model.summary}</p>
-              )
-            )}
+          {/* FEEDBACK FILE TROVATI AUTOMATICAMENTE (1 ESPERIMENTO) */}
+          {model.isSingle && !model.checking && model.singleRow && (() => {
+            const missingFiles = []
+            if (model.singleRow.registered) {
+              if (!model.serverMainFile) {
+                missingFiles.push(`tAlgae${model.singleExpId}${model.mainExtension}`)
+              }
+              if (!model.serverIlluminationFile) {
+                missingFiles.push('illumination (*.tiff)')
+              }
+            }
 
-            {model.precheckRows && (
-              <div className="overflow-x-auto border border-border rounded-xl">
-                <table className="w-full text-sm text-left">
-                  <thead className="bg-bg text-text-muted">
-                    <tr>
-                      <th className="px-3 py-2 font-semibold">ID</th>
-                      <th className="px-3 py-2 font-semibold">Status</th>
-                      <th className="px-3 py-2 font-semibold">Files found</th>
-                      <th className="px-3 py-2 font-semibold">Reason</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {model.precheckRows.map((row) => {
-                      const files = [
-                        row.video,
-                        row.trajectories,
-                        row.illumination,
-                      ].filter(Boolean)
-                      return (
-                        <tr
-                          key={row.exp_id}
-                          className={`border-t border-border ${
-                            row.ready
-                              ? 'text-text'
-                              : 'text-text-muted opacity-60'
-                          }`}
-                        >
-                          <td className="px-3 py-2 font-semibold">
-                            {row.exp_id}
-                          </td>
-                          <td className="px-3 py-2">
-                            {row.ready ? 'Ready' : 'Not ready'}
-                          </td>
-                          <td className="px-3 py-2">
-                            {files.length ? files.join(', ') : '—'}
-                          </td>
-                          <td className="px-3 py-2">{row.reason ?? '—'}</td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
+            const allFound = model.singleRow.registered && missingFiles.length === 0
+
+            return (
+              <div className="pt-1 text-xs">
+                {!model.singleRow.registered ? (
+                  <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 font-medium animate-[fadeSlide_0.3s_ease-out]">
+                    <i className="fas fa-exclamation-triangle text-sm shrink-0" aria-hidden="true" />
+                    <span>Experiment {model.singleExpId} is not registered</span>
+                  </div>
+                ) : allFound ? (
+                  <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-medium animate-[fadeSlide_0.35s_ease-out]">
+                    <i className="fas fa-check-circle text-sm shrink-0" aria-hidden="true" />
+                    <span className="tracking-wide">
+            Found: <strong className="font-semibold">{model.serverMainFile}</strong>,{' '}
+                      <strong className="font-semibold">{model.serverIlluminationFile}</strong>
+          </span>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 font-medium animate-[fadeSlide_0.3s_ease-out]">
+                    <i className="fas fa-exclamation-triangle text-sm shrink-0" aria-hidden="true" />
+                    <span>
+            Missing: <strong className="font-semibold">{missingFiles.join(', ')}</strong>
+          </span>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-        )}
+            )
+          })()}
 
-        {/* 4. FILE CARICATI E PARAMETRI */}
+          {/* TABELLA STATO (PIÙ ESPERIMENTI) */}
+          {model.isMultiple && model.precheckRows && (
+            <div className="overflow-x-auto border border-border rounded-xl">
+              <table className="w-full text-sm text-left">
+                <thead className="bg-bg text-text-muted">
+                <tr>
+                  <th className="px-3 py-2 font-semibold">ID</th>
+                  <th className="px-3 py-2 font-semibold">Status</th>
+                  <th className="px-3 py-2 font-semibold">Files found</th>
+                  <th className="px-3 py-2 font-semibold">Reason</th>
+                </tr>
+                </thead>
+                <tbody>
+                {model.precheckRows.map((row) => {
+                  const files = [
+                    row.video,
+                    row.trajectories,
+                    row.illumination,
+                  ].filter(Boolean)
+                  return (
+                    <tr
+                      key={row.exp_id}
+                      className={`border-t border-border ${
+                        row.ready
+                          ? 'text-text'
+                          : 'text-text-muted opacity-60'
+                      }`}
+                    >
+                      <td className="px-3 py-2 font-semibold">
+                        {row.exp_id}
+                      </td>
+                      <td className="px-3 py-2">
+                        {row.ready ? 'Ready' : 'Not ready'}
+                      </td>
+                      <td className="px-3 py-2">
+                        {files.length ? files.join(', ') : '—'}
+                      </td>
+                      <td className="px-3 py-2">{row.reason ?? '—'}</td>
+                    </tr>
+                  )
+                })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        {/* 4. FILE CARICATI (SOLO SE MANCANTI SU DISCO) E PARAMETRI */}
         <div className="pt-2">
-          {/* FILE PRINCIPALE (solo in Single) */}
-          {model.mode === 'single' && (
+          {model.isSingle && !model.serverMainFile && (
             <div className="mb-8 pb-7 border-b border-border">
               <div className="p-5 rounded-2xl border-2 border-dashed border-alga/40 bg-alga-light/15 hover:border-alga transition-colors space-y-3">
                 <div className="flex items-center justify-between">
@@ -265,11 +241,11 @@ export function ProcessingPage({ pollMs = 2000 }) {
           )}
 
           <div className="space-y-5">
-            {model.mode === 'single' && model.kindDataInput === 'video' && (
+            {model.isSingle && model.kindDataInput === 'video' && (
               <PreviewViewer
-                videoId={model.video?.video_id}
-                expId={model.experiment}
-                filename={model.mainFile?.name}
+                videoId={null}
+                expId={model.singleExpId}
+                filename={model.mainFile?.name ?? model.serverMainFile}
                 tracking={model.params?.tracking}
                 paramsValid={model.paramsValid}
               />
@@ -278,9 +254,9 @@ export function ProcessingPage({ pollMs = 2000 }) {
             {/* SEZIONE PARAMETRI DINAMICI (US-19) */}
             <ParamsForm
               kindDataInput={model.kindDataInput}
-              showIllumination={model.mode === 'single'}
               onChange={model.handleParamsChange}
               onIlluminationChange={model.setIllumination}
+              hideIlluminationUpload={!model.isSingle || Boolean(model.serverIlluminationFile)}
               disabled={model.running}
             />
 
@@ -302,22 +278,16 @@ export function ProcessingPage({ pollMs = 2000 }) {
             <div className="pt-4">
               <button
                 type="button"
-                onClick={
-                  model.mode === 'single' ? model.start : model.startBatch
-                }
-                disabled={
-                  model.mode === 'single'
-                    ? !model.canSubmit
-                    : !model.canStartBatch
-                }
+                onClick={model.submit}
+                disabled={!model.canSubmit}
                 className="w-full py-3 px-6 rounded-xl font-semibold text-white bg-alga hover:bg-alga-hover shadow-xs transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-2"
               >
                 {(model.running || model.starting) && (
                   <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 )}
-                {model.mode === 'single'
-                  ? 'Start'
-                  : `Start ${model.readyIds.length} experiment${model.readyIds.length === 1 ? '' : 's'}`}
+                {model.isMultiple
+                  ? `Start ${model.readyIds.length} experiment${model.readyIds.length === 1 ? '' : 's'}`
+                  : 'Start'}
               </button>
             </div>
 

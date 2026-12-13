@@ -363,6 +363,18 @@ export async function deleteSetup(id) {
   })
 }
 
+export async function getStoragePaths() {
+  return await apiFetch('/experiments/paths')
+}
+
+export async function updateStoragePaths(experimentsDir) {
+  return await apiFetch('/experiments/paths', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ experiments_dir: experimentsDir }),
+  })
+}
+
 export const getHealth = () => apiFetch('/health')
 export const getMe = () => apiFetch('/auth/me')
 export const getToken = () => sessionStorage.getItem('token')

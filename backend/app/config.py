@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     video_dir: Path | None = None
     trajectories_dir: Path | None = None
     illumination_dir: Path | None = None
+    unet_model_dir: str | None = None
 
 
 @lru_cache

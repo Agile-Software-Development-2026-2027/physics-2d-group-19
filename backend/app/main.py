@@ -55,6 +55,7 @@ def create_app() -> FastAPI:
         illumination.router,
         upload.router,
         preview.router,
+        preview.experiments_router,
         params.router,
         # Before jobs.router: /jobs/precheck is a fixed path under /jobs.
         precheck.router,

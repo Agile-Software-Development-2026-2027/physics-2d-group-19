@@ -243,7 +243,7 @@ export function ProcessingPage({ pollMs = 2000 }) {
           <div className="space-y-5">
             {model.isSingle && model.kindDataInput === 'video' && (
               <PreviewViewer
-                videoId={null}
+                videoId={model.uploadedVideoId}
                 expId={model.singleExpId}
                 filename={model.mainFile?.name ?? model.serverMainFile}
                 tracking={model.params?.tracking}

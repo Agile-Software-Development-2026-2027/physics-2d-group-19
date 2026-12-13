@@ -5,6 +5,7 @@ import {
   createJob,
   getJob,
   precheckExperiments,
+  uploadVideo,
 } from '../../api/client/client.js'
 import { parseAndValidateExperimentIds } from '../../utility/splitExperimentID.js'
 
@@ -60,6 +61,7 @@ export function useProcessingPageModel(pollMs = 2000) {
   const [kindMachine, setKindMachine] = useState<MachineType>('microscope2d')
 
   const [mainFile, setMainFile] = useState<File | null>(null)
+  const [uploadedVideoId, setUploadedVideoId] = useState<string | null>(null)
   const [illumination, setIllumination] = useState<File | null>(null)
 
   // Dynamic parameters from ParamsForm
@@ -143,6 +145,27 @@ export function useProcessingPageModel(pollMs = 2000) {
   // Validations: valid when uploaded manually OR found automatically on workstation
   const mainExtensions = MAIN_EXTENSIONS[kindDataInput]
   const manualMainOk = isMainFileOk(mainFile?.name, kindDataInput)
+
+  // Upload manually selected video so PreviewViewer can inspect frames and submit reuses video_id
+  useEffect(() => {
+    if (kindDataInput !== 'video' || !mainFile || !manualMainOk) {
+      setUploadedVideoId(null)
+      return
+    }
+    let cancelled = false
+    setUploadedVideoId(null)
+    uploadVideo(mainFile)
+      .then((res) => {
+        if (!cancelled) setUploadedVideoId(res.video_id)
+      })
+      .catch(() => {
+        if (!cancelled) setUploadedVideoId(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [kindDataInput, mainFile, manualMainOk])
+
   const mainOk = manualMainOk || (!mainFile && Boolean(serverMainFile))
 
   const illuminationName = illumination?.name.toLowerCase() ?? ''
@@ -164,6 +187,7 @@ export function useProcessingPageModel(pollMs = 2000) {
     setPrecheckRows(null)
     setMainFile(null)
     setIllumination(null)
+    setUploadedVideoId(null)
     setError(null)
   }
 
@@ -181,7 +205,9 @@ export function useProcessingPageModel(pollMs = 2000) {
       const formData = new FormData()
 
       formData.append('exp_id', String(singleExpId))
-      if (mainFile) {
+      if (kindDataInput === 'video' && uploadedVideoId) {
+        formData.append('video_id', uploadedVideoId)
+      } else if (mainFile) {
         formData.append(kindDataInput, mainFile)
       }
       if (illumination) {
@@ -279,5 +305,6 @@ export function useProcessingPageModel(pollMs = 2000) {
     illuminationOk,
     canSubmit,
     submit,
+    uploadedVideoId,
   }
 }

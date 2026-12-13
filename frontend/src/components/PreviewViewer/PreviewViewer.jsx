@@ -21,25 +21,33 @@ export function PreviewViewer({
   const [frameUrl, setFrameUrl] = useState(null)
   const [ring, setRing] = useState(null)
   const [preview, setPreview] = useState(null)
-  const [prevVideoId, setPrevVideoId] = useState(videoId)
+  const [detecting, setDetecting] = useState(false)
+
+  // Prefer uploaded videoId when available; otherwise fall back to experiment-resolved video
+  const sourceKey = videoId ? `v:${videoId}` : expId ? `e:${expId}` : null
+  const [prevSourceKey, setPrevSourceKey] = useState(sourceKey)
 
   const diameter = tracking?.diameter
   const minmass = tracking?.minmass
   const backgroundMethod = tracking?.background_method
 
-  // Reset the slider during render when the video changes: the effect-based
-  // setFrame(0) is banned by react-hooks/set-state-in-effect and would fetch
-  // one stale frame first.
-  if (prevVideoId !== videoId) {
-    setPrevVideoId(videoId)
+  // Reset slider and images during render whenever the video or experiment changes,
+  // avoiding setState-in-effect and stale frames from the previous experiment.
+  if (prevSourceKey !== sourceKey) {
+    setPrevSourceKey(sourceKey)
+    setDetecting(false)
     setFrame(0)
+    setFrameCount(0)
+    setFrameUrl(null)
+    setPreview(null)
   }
 
-  // Frame count: fetched once per video, it drives the slider range.
+  // Frame count: fetched once per video or experiment to set the slider max range.
   useEffect(() => {
-    if (!videoId) return
+    if (!sourceKey) return
+    const source = videoId ? { videoId } : { expId }
     let active = true
-    getFrameCount(videoId)
+    getFrameCount(source)
       .then((data) => {
         if (active) setFrameCount(data.frame_count)
       })
@@ -49,15 +57,15 @@ export function PreviewViewer({
     return () => {
       active = false
     }
-  }, [videoId])
+  }, [sourceKey, videoId, expId])
 
-  // Raw frame of the current slider position: one fetch per frame, the blob
-  // of the previous frame is revoked so dragging the slider does not leak.
+  // Raw frame at the current slider index; previous blob URLs are revoked to avoid leaks.
   useEffect(() => {
-    if (!videoId) return
+    if (!sourceKey) return
+    const source = videoId ? { videoId } : { expId }
     let active = true
     let url = null
-    getRawFrameUrl(videoId, frame)
+    getRawFrameUrl(source, frame)
       .then((objectUrl) => {
         if (!active) {
           URL.revokeObjectURL(objectUrl)
@@ -73,7 +81,7 @@ export function PreviewViewer({
       active = false
       if (url) URL.revokeObjectURL(url) // frees the previous frame's blob
     }
-  }, [videoId, frame])
+  }, [sourceKey, videoId, expId, frame])
 
   // Illumination ring: fetched once per experiment; center/radius fields can
   // be null when the illumination is linear (lin = 1).
@@ -92,14 +100,15 @@ export function PreviewViewer({
     }
   }, [expId])
 
-  // Cell markers: detection is slow (trackpy), so it waits for the slider to
-  // stop moving (debounce) and only runs with valid parameters.
+  // Cell markers: detection is slow (trackpy), so debounce until the slider stops moving.
   useEffect(() => {
-    if (!videoId || !paramsValid) return
+    if (!sourceKey || !paramsValid) return
+    const source = videoId ? { videoId } : { expId }
     let active = true
     const timer = setTimeout(async () => {
+      setDetecting(true)
       try {
-        const data = await getVideoPreview(videoId, {
+        const data = await getVideoPreview(source, {
           frame,
           diameter,
           minmass,
@@ -108,13 +117,15 @@ export function PreviewViewer({
         if (active) setPreview(data)
       } catch {
         if (active) setPreview(null)
+      } finally {
+        if (active) setDetecting(false)
       }
     }, DEBOUNCE_MS)
     return () => {
       active = false
       clearTimeout(timer)
     }
-  }, [videoId, frame, diameter, minmass, backgroundMethod, paramsValid])
+  }, [sourceKey, videoId, expId, frame, diameter, minmass, backgroundMethod, paramsValid])
 
   return (
     <div className="space-y-3">
@@ -172,10 +183,16 @@ export function PreviewViewer({
         )}
       </div>
 
-      {preview && (
-        <p className="text-sm font-semibold text-text">
-          {preview.cell_count} cells detected
+      {detecting ? (
+        <p className="text-sm text-text-muted animate-pulse">
+          Detecting cells…
         </p>
+      ) : (
+        preview && (
+          <p className="text-sm font-semibold text-text">
+            {preview.cell_count} cells detected
+          </p>
+        )
       )}
 
       {!paramsValid && (
